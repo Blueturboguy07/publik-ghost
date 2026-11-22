@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Ghost" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/map_background</item>
+    </style>
+
+    <color name="map_background">#FFF8F4F0</color>
+    <color name="icon_background">#FF1C221C</color>
+</resources>

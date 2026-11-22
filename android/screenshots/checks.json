@@ -1,0 +1,167 @@
+[
+ {
+  "name": "setup gate shows only the mock app step",
+  "pass": true,
+  "detail": "['Select the mock location app', 'Settings  \u203a  Developer options  \u203a  Select mock location app', 'Tap publik ghost there.', 'Open Settings']"
+ },
+ {
+  "name": "developer options step shows when the setting is off",
+  "pass": true,
+  "detail": "['Turn on Developer options', 'Settings  \u203a  About phone  \u203a  Build number', 'Open Settings']"
+ },
+ {
+  "name": "Open Settings opens About phone",
+  "pass": true,
+  "detail": "topResumedActivity=ActivityRecord{a890930 u0 com.android.settings/.Settings$MyDeviceInfoActivity t9}"
+ },
+ {
+  "name": "7 taps on Build number turn on Developer options",
+  "pass": true,
+  "detail": "Build number at (220, 2103); setting = 1"
+ },
+ {
+  "name": "step ends when Android reports it (no confirm button)",
+  "pass": true,
+  "detail": "['Select the mock location app', 'Settings  \u203a  Developer options  \u203a  Select mock location app', 'Tap publik ghost there.', 'Open Settings']"
+ },
+ {
+  "name": "Open Settings opens Developer options",
+  "pass": true,
+  "detail": "topResumedActivity=ActivityRecord{5934be6 u0 com.android.settings/.Settings$DevelopmentSettingsDashboardActivity t9}"
+ },
+ {
+  "name": "selecting publik ghost in Settings gives mock location access",
+  "pass": true,
+  "detail": "row at (359, 1839); MOCK_LOCATION: allow; rejectTime=+5m5s392ms ago"
+ },
+ {
+  "name": "setup complete shows the map with Connect",
+  "pass": true,
+  "detail": "['Showing a Map created with MapLibre. Scroll by dragging two fingers. Zoom by pinching two fingers.', 'Attribution icon. Activate to show attribution dialog.', 'Search', 'Connect']"
+ },
+ {
+  "name": "after the permission prompts the app is ready",
+  "pass": true,
+  "detail": "['Showing a Map created with MapLibre. Scroll by dragging two fingers. Zoom by pinching two fingers.', 'Attribution icon. Activate to show attribution dialog.', 'Search', 'Set location']"
+ },
+ {
+  "name": "system reports the real location before any simulation",
+  "pass": true,
+  "detail": "(41.882598, -87.6233, 508.353, False, 'Location[gps 41.882598,-87.623300 hAcc=5.0 et=+8m28s353ms alt=0.0 vAcc=0.5 vel=0.0 sAcc=0.5 bear=0.0 bAcc=30.0 {Bundle[{satellites=0, maxCn0=0, meanCn0=0}]')"
+ },
+ {
+  "name": "Set location asks 'Route path there?' with Route and Skip",
+  "pass": true,
+  "detail": "['Showing a Map created with MapLibre. Scroll by dragging two fingers. Zoom by pinching two fingers.', 'Attribution icon. Activate to show attribution dialog.', 'Search', 'Route path there?', 'Route', 'Skip']"
+ },
+ {
+  "name": "route panel shows distance, time, speed, Pause and Stop",
+  "pass": true,
+  "detail": "['Showing a Map created with MapLibre. Scroll by dragging two fingers. Zoom by pinching two fingers.', 'Attribution icon. Activate to show attribution dialog.', 'Search', '1.4 mi \u00b7 2 min', '45 mph', 'Pause', 'Stop']"
+ },
+ {
+  "name": "Pause shows Paused and Resume",
+  "pass": true,
+  "detail": "['Showing a Map created with MapLibre. Scroll by dragging two fingers. Zoom by pinching two fingers.', 'Attribution icon. Activate to show attribution dialog.', 'Search', '1.3 mi \u00b7 2 min', 'Paused', 'Resume', 'Stop']"
+ },
+ {
+  "name": "location holds while paused",
+  "pass": true,
+  "detail": "moved 0.00 m in 5 s; system still gets updates"
+ },
+ {
+  "name": "route continues with the screen off",
+  "pass": true,
+  "detail": "mWakefulness=Dozing; 11 new positions in 10 s"
+ },
+ {
+  "name": "route ends: panel returns to the location buttons",
+  "pass": true,
+  "detail": "['Showing a Map created with MapLibre. Scroll by dragging two fingers. Zoom by pinching two fingers.', 'Attribution icon. Activate to show attribution dialog.', 'Search', 'Set location', 'Stop']"
+ },
+ {
+  "name": "each update moves about 20.1 m for each second (45 mph)",
+  "pass": true,
+  "detail": "mean 19.92 m, min 14.27, max 24.72 over 109 steps"
+ },
+ {
+  "name": "speed from system timestamps is 45 mph",
+  "pass": true,
+  "detail": "19.76 m/s = 44.2 mph"
+ },
+ {
+  "name": "one update each second",
+  "pass": true,
+  "detail": "mean interval 0.997 s"
+ },
+ {
+  "name": "never jumps ahead after a delay",
+  "pass": true,
+  "detail": "largest step 76.3 m; steps above the 45 mph limit: []"
+ },
+ {
+  "name": "every position is on the road path",
+  "pass": true,
+  "detail": "max 0.05 m from the OSRM path; path 2438 m; 115 positions"
+ },
+ {
+  "name": "first route starts at the real location",
+  "pass": true,
+  "detail": "0.0 m from the real location"
+ },
+ {
+  "name": "arrival holds the exact destination",
+  "pass": true,
+  "detail": "Location[fused 41.878738,-87.635961 hAcc=3.0 et=+11m42s588ms mock]"
+ },
+ {
+  "name": "a new place asks the route question again",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "Skip jumps to the place",
+  "pass": true,
+  "detail": "jump 633 m; ['Showing a Map created with MapLibre. Scroll by dragging two fingers. Zoom by pinching two fingers.', 'Attribution icon. Activate to show attribution dialog.', 'Search', 'Route somewhere new?', 'Location set', 'Stop']"
+ },
+ {
+  "name": "at a location the app asks 'Route somewhere new?'",
+  "pass": true,
+  "detail": "['Showing a Map created with MapLibre. Scroll by dragging two fingers. Zoom by pinching two fingers.', 'Attribution icon. Activate to show attribution dialog.', 'Search', 'Route somewhere new?', 'Location set', 'Stop']"
+ },
+ {
+  "name": "the system keeps the simulated location",
+  "pass": true,
+  "detail": "Location[fused 41.882309,-87.630012 hAcc=3.0 et=+12m7s43ms mock]"
+ },
+ {
+  "name": "second route starts at the simulated location and moves",
+  "pass": true,
+  "detail": "moved 60.4 m in 3 s"
+ },
+ {
+  "name": "Stop ends the route and returns to ready",
+  "pass": true,
+  "detail": "['Showing a Map created with MapLibre. Scroll by dragging two fingers. Zoom by pinching two fingers.', 'Attribution icon. Activate to show attribution dialog.', 'Search', 'Set location']"
+ },
+ {
+  "name": "after Stop the system location does not move",
+  "pass": true,
+  "detail": "Location[gps 41.882598,-87.623300 hAcc=5.0 et=+12m41s471ms alt=0.0 vAcc=0.5 vel=0.0 sAcc=0.5 bear=0.0 bAcc=30.0 {Bundle[{satellites=0, maxCn0=0, meanCn0=0}]"
+ },
+ {
+  "name": "after Stop the system reports the real location again",
+  "pass": true,
+  "detail": "Location[gps 41.882598,-87.623300 hAcc=5.0 et=+12m41s471ms alt=0.0 vAcc=0.5 vel=0.0 sAcc=0.5 bear=0.0 bAcc=30.0 {Bundle[{satellites=0, maxCn0=0, meanCn0=0}]"
+ },
+ {
+  "name": "no network: 'No road route there.' with the technical line",
+  "pass": true,
+  "detail": "['Showing a Map created with MapLibre. Scroll by dragging two fingers. Zoom by pinching two fingers.', 'Attribution icon. Activate to show attribution dialog.', 'Search', 'No road route there.', 'Set location']"
+ },
+ {
+  "name": "lost mock location access shows the setup step again",
+  "pass": true,
+  "detail": "['Select the mock location app', 'Settings  \u203a  Developer options  \u203a  Select mock location app', 'Tap publik ghost there.', 'Open Settings']"
+ }
+]

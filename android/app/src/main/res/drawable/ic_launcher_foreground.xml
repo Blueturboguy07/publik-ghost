@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ghost from icon.svg (the source of icon.png), scaled into the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:scaleX="0.78"
+        android:scaleY="0.78">
+        <path
+            android:pathData="M290,723V447a222,222 0,0 1,444 0v276l-74,-49 -74,49 -74,-49 -74,49 -74,-49z"
+            android:strokeWidth="38"
+            android:strokeColor="#D5ED91"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#D5ED91"
+            android:pathData="M411,443a26,26 0,1 0,52 0a26,26 0,1 0,-52 0z" />
+        <path
+            android:fillColor="#D5ED91"
+            android:pathData="M561,443a26,26 0,1 0,52 0a26,26 0,1 0,-52 0z" />
+    </group>
+</vector>

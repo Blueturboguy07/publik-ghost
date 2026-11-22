@@ -1,0 +1,4 @@
+module GhostCore {
+    header "ghostcore.h"
+    export *
+}

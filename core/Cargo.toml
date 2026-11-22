@@ -1,0 +1,31 @@
+[package]
+name = "ghostcore"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+idevice = { path = "../vendor/idevice/idevice", default-features = false, features = [
+  "ring",
+  "tcp",
+  "xpc",
+  "rsd",
+  "remote_pairing",
+  "tunnel_tcp_stack",
+  "core_device_proxy",
+  "dvt",
+  "location_simulation",
+  "mobile_image_mounter",
+  "tss",
+] }
+tokio = { version = "1.44", features = ["rt-multi-thread", "net", "sync", "time", "macros", "fs"] }
+
+[profile.release]
+opt-level = "z"
+codegen-units = 1
+lto = true
+panic = "abort"
+strip = true

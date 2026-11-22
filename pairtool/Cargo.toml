@@ -1,0 +1,10 @@
+[package]
+name = "ghost-pair"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+idevice = { path = "../vendor/idevice/idevice", default-features = false, features = ["ring", "usbmuxd"] }
+tokio = { version = "1.44", features = ["rt", "net", "macros", "fs"] }
+plist = "1"

@@ -1,0 +1,11 @@
+build/
+build-device/
+core/target/
+vendor/idevice/target/
+*.xcodeproj/xcuserdata/
+.DS_Store
+android/.gradle/
+android/**/build/
+android/local.properties
+android/keys/
+App/publik-app-token.txt

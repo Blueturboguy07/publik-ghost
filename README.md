@@ -31,18 +31,19 @@ The simulator has no developer services. Launch with `-demo idle|connecting|read
 
 The iPhone must have Developer Mode on and Wi-Fi on.
 
-## Setup gate
+## Setup steps
 
-The app shows nothing but setup until the iPhone is ready (`App/Setup.swift`, `App/SettingsGuide.swift`).
+The app opens on the map after sign-in. The setup steps show in front of the map when the person taps **Connect** and the iPhone is not ready (`App/Setup.swift`, `App/SettingsGuide.swift`). A close button goes back to the map. When the last step is complete, the app goes back to the map and connects.
 
 | Step | Shown when | How it ends |
 |---|---|---|
-| Update to iOS 27 | iOS is older than 27 | Only an update ends it. There is no other way in. |
+| Update to iOS 27 | iOS is older than 27 | Only an update ends it. The app cannot connect on an older iOS. |
 | Turn on Developer Mode | The person has not confirmed it | The person taps **It is on**. If the core later reports that Developer Mode is off, the step comes back. |
+| Pair this iPhone | The app has no pairing file | The person taps **publik ghost** in Settings. If the iPhone later refuses the pairing, the step comes back. |
 
 Each step shows a small animation of the Settings app that taps the correct rows, the path as one line, and an **Open Settings** button. An app cannot read the Developer Mode switch and cannot open a specific Settings page, so the button opens Settings and the path tells the person where to go.
 
-Simulator screenshots: `-demo setup-update`, `-demo setup-devmode`.
+Simulator screenshots: `-demo setup-update`, `-demo setup-devmode`, `-demo setup-pair`.
 
 Xcode 26.2 has no iOS 27 SDK, so the iOS 27 rule is a check at run time (`GhostModel.minimumSystemVersion`). Set the deployment target to 27.0 when Xcode has the iOS 27 SDK.
 

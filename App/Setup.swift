@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// What the iPhone needs before the app can work. The app shows nothing else
-/// until each step is complete.
+/// What the iPhone needs before the app can set a location. The app opens on the
+/// map. The steps show when the person taps Connect and the iPhone is not ready.
 enum SetupStep: Equatable {
     case update
     case developerMode
@@ -72,6 +72,8 @@ final class Setup {
     private let store: UserDefaults
     private(set) var developerModeConfirmed: Bool
     private(set) var paired: Bool
+    /// True while the steps show in front of the map.
+    private(set) var isShown = false
     private let pairingPath: String
 
     /// `paired: nil` reads the answer from the pairing file.
@@ -96,6 +98,19 @@ final class Setup {
         return nil
     }
 
+    /// The person tapped Connect. True when the iPhone is ready. If it is not
+    /// ready, the steps show in front of the map.
+    func readyToConnect() -> Bool {
+        if step == nil { return true }
+        isShown = true
+        return false
+    }
+
+    /// The person closed the steps, or the last step is complete.
+    func close() {
+        isShown = false
+    }
+
     /// The app cannot read the Developer Mode switch, so the person confirms it.
     func confirmDeveloperMode() {
         developerModeConfirmed = true
@@ -110,12 +125,14 @@ final class Setup {
     func pairingIsInvalid() {
         try? FileManager.default.removeItem(atPath: pairingPath)
         paired = false
+        isShown = true
     }
 
     /// The core reported that Developer Mode is off: show the step again.
     func developerModeIsOff() {
         developerModeConfirmed = false
         store.set(false, forKey: Self.confirmedKey)
+        isShown = true
     }
 }
 

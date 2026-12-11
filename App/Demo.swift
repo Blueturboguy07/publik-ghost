@@ -45,10 +45,13 @@ enum Demo {
             }
             let store = UserDefaults(suiteName: "demo")!
             store.set(arguments[index + 1] != "setup-devmode", forKey: Setup.confirmedKey)
-            return Setup(
+            let setup = Setup(
                 systemVersion: arguments[index + 1] == "setup-update"
                     ? 26 : GhostModel.minimumSystemVersion,
                 store: store, paired: arguments[index + 1] != "setup-pair")
+            // A setup demo state shows its step at launch, as after a tap on Connect.
+            _ = setup.readyToConnect()
+            return setup
         #else
             return nil
         #endif

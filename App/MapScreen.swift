@@ -5,6 +5,8 @@ struct MapScreen: View {
     @Bindable var model: GhostModel
     /// The publik account, for the Account button. nil in demo launches.
     var account: PublikGateModel?
+    /// The person tapped Connect. The app decides: setup steps first, or connect.
+    var connect: () -> Void
     @State private var search = PlaceSearch()
     @State private var camera: MapCameraPosition = Demo.camera
     @State private var center = Demo.center
@@ -230,7 +232,7 @@ struct MapScreen: View {
     private var mainButton: some View {
         switch model.phase {
         case .idle:
-            Button("Connect") { Task { await model.connect() } }
+            Button("Connect") { connect() }
                 .buttonStyle(GhostButton())
         case .connecting:
             Button {

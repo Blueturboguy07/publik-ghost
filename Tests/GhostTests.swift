@@ -192,6 +192,35 @@ final class SetupTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: path))
     }
 
+    func testTheMapComesFirstAndConnectOpensTheSteps() {
+        let setup = Setup(systemVersion: 27, store: store(), paired: false)
+        XCTAssertFalse(setup.isShown)
+        XCTAssertFalse(setup.readyToConnect())
+        XCTAssertTrue(setup.isShown)
+        setup.close()
+        XCTAssertFalse(setup.isShown)
+        XCTAssertEqual(setup.step, .developerMode)
+    }
+
+    func testConnectDoesNotOpenTheStepsWhenTheIPhoneIsReady() {
+        let setup = Setup(systemVersion: 27, store: store(), paired: true)
+        setup.confirmDeveloperMode()
+        XCTAssertTrue(setup.readyToConnect())
+        XCTAssertFalse(setup.isShown)
+    }
+
+    func testAStepThatReturnsShowsInFrontOfTheMap() {
+        let setup = Setup(systemVersion: 27, store: store(), paired: true)
+        setup.confirmDeveloperMode()
+        setup.developerModeIsOff()
+        XCTAssertTrue(setup.isShown)
+        setup.close()
+        setup.confirmDeveloperMode()
+        setup.pairingIsInvalid()
+        XCTAssertTrue(setup.isShown)
+        XCTAssertEqual(setup.step, .pair)
+    }
+
     func testPairingReadsThePortNameAndRecordsFromTheCore() {
         let host = Pairing.parse("ok|50123\nABC-1\nname=publik ghost\nauthTag=a=b=\nver=26")
         XCTAssertEqual(

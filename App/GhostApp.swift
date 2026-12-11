@@ -14,20 +14,40 @@ struct GhostApp: App {
                     // Sign in with publik stands in front of the app until sign-in.
                     PublikGateView(model: gate)
                         .transition(.opacity)
-                } else if let step = setup.step {
-                    SetupScreen(step: step, setup: setup, pairing: pairing)
-                        .overlay(alignment: .topTrailing) {
-                            if !Demo.isOn { AccountButton(model: gate).padding(.trailing, 16) }
-                        }
-                        .transition(.opacity)
                 } else {
-                    MapScreen(model: model, account: Demo.isOn ? nil : gate)
-                        .transition(.opacity)
+                    // The map comes first. The setup steps show in front of it
+                    // when the person taps Connect and the iPhone is not ready.
+                    ZStack {
+                        MapScreen(model: model, account: Demo.isOn ? nil : gate) {
+                            if setup.readyToConnect() { Task { await model.connect() } }
+                        }
+                        .accessibilityHidden(setup.isShown)
+                        if setup.isShown, let step = setup.step {
+                            SetupScreen(step: step, setup: setup, pairing: pairing)
+                                .overlay(alignment: .top) {
+                                    HStack {
+                                        CloseButton { setup.close() }
+                                        Spacer()
+                                        if !Demo.isOn { AccountButton(model: gate) }
+                                    }
+                                    .padding(.horizontal, 16)
+                                }
+                                .transition(.opacity)
+                        }
+                    }
+                    .transition(.opacity)
                 }
             }
             .animation(.smooth, value: setup.step)
+            .animation(.smooth, value: setup.isShown)
             .animation(.smooth, value: gate.showsWall)
             .tint(Theme.blue)
+            .onChange(of: setup.step) { _, step in
+                // The last step is complete: go back to the map and connect.
+                guard step == nil, setup.isShown else { return }
+                setup.close()
+                Task { await model.connect() }
+            }
             .onChange(of: model.developerModeIsOff) { _, off in
                 if off { setup.developerModeIsOff() }
             }
@@ -35,6 +55,22 @@ struct GhostApp: App {
                 if invalid { setup.pairingIsInvalid() }
             }
         }
+    }
+}
+
+/// Closes the setup steps. The map is behind them.
+struct CloseButton: View {
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 48, height: 48)
+                .background(.regularMaterial, in: .circle)
+        }
+        .accessibilityLabel("Close")
     }
 }
 

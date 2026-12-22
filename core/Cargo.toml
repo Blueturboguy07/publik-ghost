@@ -22,6 +22,9 @@ idevice = { path = "../vendor/idevice/idevice", default-features = false, featur
   "tss",
 ] }
 tokio = { version = "1.44", features = ["rt-multi-thread", "net", "sync", "time", "macros", "fs"] }
+boringtun = { version = "0.7.1", default-features = false }
+base64 = "0.22"
+getrandom = "0.3"
 
 [profile.release]
 opt-level = "z"

@@ -34,7 +34,7 @@ enum Demo {
         #endif
     }
 
-    /// `-demo setup-update` and `-demo setup-devmode` show the setup steps.
+    /// `-demo setup-update`, `setup-devmode`, `setup-pair` and `setup-wireguard` show the setup steps.
     /// Every other demo state skips setup.
     @MainActor
     static func setup() -> Setup? {
@@ -48,7 +48,8 @@ enum Demo {
             return Setup(
                 systemVersion: arguments[index + 1] == "setup-update"
                     ? 26 : GhostModel.minimumSystemVersion,
-                store: store, paired: arguments[index + 1] != "setup-pair")
+                store: store, paired: arguments[index + 1] != "setup-pair",
+                ownTunnel: arguments[index + 1] != "setup-wireguard")
         #else
             return nil
         #endif

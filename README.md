@@ -31,6 +31,10 @@ The simulator has no developer services. Launch with `-demo idle|connecting|read
 
 The iPhone must have Developer Mode on and Wi-Fi on.
 
+### Installs signed with a free Apple ID (Iris)
+
+Apple does not give a free Apple ID the packet tunnel permission, so `Tunnel/` cannot start there. The app reads its own profile (`SystemTunnel.isPermitted`). Without the permission, setup has one more step: the person adds a tunnel to the free WireGuard app and turns it on. WireGuard sends the packets for `10.7.0.1` to `127.0.0.1:51987`, and the core (`core/src/loopback.rs`) sends them back. No packet leaves the iPhone. Each install makes its own keys.
+
 ## Setup gate
 
 The app shows nothing but setup until the iPhone is ready (`App/Setup.swift`, `App/SettingsGuide.swift`).
@@ -42,7 +46,7 @@ The app shows nothing but setup until the iPhone is ready (`App/Setup.swift`, `A
 
 Each step shows a small animation of the Settings app that taps the correct rows, the path as one line, and an **Open Settings** button. An app cannot read the Developer Mode switch and cannot open a specific Settings page, so the button opens Settings and the path tells the person where to go.
 
-Simulator screenshots: `-demo setup-update`, `-demo setup-devmode`.
+Simulator screenshots: `-demo setup-update`, `-demo setup-devmode`, `-demo setup-pair`, `-demo setup-wireguard`.
 
 Xcode 26.2 has no iOS 27 SDK, so the iOS 27 rule is a check at run time (`GhostModel.minimumSystemVersion`). Set the deployment target to 27.0 when Xcode has the iOS 27 SDK.
 

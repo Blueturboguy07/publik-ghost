@@ -48,7 +48,7 @@ final class GhostModel {
 
     init(
         link: DeviceLink = CoreLink(),
-        tunnel: LocalTunnel = SystemTunnel(),
+        tunnel: LocalTunnel = SystemTunnel.isPermitted ? SystemTunnel() : WireGuardTunnel(),
         image: DeveloperImage = RemoteDeveloperImage(),
         findPorts: @escaping @MainActor () async -> [UInt16] = { await PairingPort.discover() },
         pairingPath: String = GhostModel.defaultPairingPath,
@@ -286,6 +286,7 @@ final class GhostModel {
         switch code {
         case "system": "Update to iOS 27."
         case "vpn": "Allow the VPN, then try again."
+        case "wireguard": "Turn on publik-ghost in WireGuard, then try again."
         case "unreachable": "Turn on Wi-Fi, then try again."
         case "pairing": "Pair this iPhone again."
         case "devmode": "Turn on Developer Mode in Settings › Privacy & Security."

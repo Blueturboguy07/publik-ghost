@@ -6,20 +6,23 @@ enum SetupStep: Equatable {
     case update
     case developerMode
     case pair
+    case wireGuard
 
     var title: String {
         switch self {
         case .update: "Update to iOS 27"
         case .developerMode: "Turn on Developer Mode"
         case .pair: "Pair this iPhone"
+        case .wireGuard: "Turn on WireGuard"
         }
     }
 
-    /// Where to go in the Settings app.
+    /// Where to go in the Settings app, or in WireGuard.
     var path: [String] {
         switch self {
         case .update: ["Settings", "General", "Software Update"]
         case .developerMode, .pair: ["Settings", "Privacy & Security", "Developer Mode"]
+        case .wireGuard: ["WireGuard", "publik-ghost"]
         }
     }
 
@@ -59,6 +62,12 @@ enum SetupStep: Equatable {
                     title: "Developer Mode", symbol: "iphone", tint: Theme.blue,
                     row: Pairing.hostName, action: .button("Pair")),
             ]
+        case .wireGuard:
+            [
+                GuidePage(
+                    title: "WireGuard", symbol: "network", tint: Theme.blue,
+                    row: "publik-ghost", action: .toggle)
+            ]
         }
     }
 }
@@ -67,11 +76,14 @@ enum SetupStep: Equatable {
 @Observable
 final class Setup {
     static let confirmedKey = "developerModeConfirmed"
+    static let wireGuardKey = "wireGuardWasOn"
 
     private let systemVersion: Int
     private let store: UserDefaults
     private(set) var developerModeConfirmed: Bool
     private(set) var paired: Bool
+    /// True for an install with its own tunnel, and after WireGuard was on one time.
+    private(set) var hasTunnel: Bool
     private let pairingPath: String
 
     /// `paired: nil` reads the answer from the pairing file.
@@ -79,13 +91,15 @@ final class Setup {
         systemVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
         store: UserDefaults = .standard,
         paired: Bool? = nil,
-        pairingPath: String = GhostModel.defaultPairingPath
+        pairingPath: String = GhostModel.defaultPairingPath,
+        ownTunnel: Bool = SystemTunnel.isPermitted
     ) {
         self.pairingPath = pairingPath
         self.paired = paired ?? FileManager.default.fileExists(atPath: pairingPath)
         self.systemVersion = systemVersion
         self.store = store
         developerModeConfirmed = store.bool(forKey: Self.confirmedKey)
+        hasTunnel = ownTunnel || store.bool(forKey: Self.wireGuardKey)
     }
 
     /// The step to show now. `nil` when the iPhone is ready.
@@ -93,6 +107,7 @@ final class Setup {
         if systemVersion < GhostModel.minimumSystemVersion { return .update }
         if !developerModeConfirmed { return .developerMode }
         if !paired { return .pair }
+        if !hasTunnel { return .wireGuard }
         return nil
     }
 
@@ -100,6 +115,11 @@ final class Setup {
     func confirmDeveloperMode() {
         developerModeConfirmed = true
         store.set(true, forKey: Self.confirmedKey)
+    }
+
+    func wireGuardIsOn() {
+        hasTunnel = true
+        store.set(true, forKey: Self.wireGuardKey)
     }
 
     func pairingDone() {
@@ -140,10 +160,19 @@ struct SetupScreen: View {
             }
             .padding(.bottom, 28)
             VStack(spacing: 10) {
-                Button("Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                if step == .wireGuard {
+                    if let file = try? WireGuardTunnel.file() {
+                        ShareLink("Add to WireGuard", item: file).buttonStyle(GhostButton())
+                    }
+                    Button("Get WireGuard") { openURL(WireGuardTunnel.appStore) }
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                } else {
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                    .buttonStyle(GhostButton())
                 }
-                .buttonStyle(GhostButton())
                 if step == .developerMode {
                     Button("It is on") { setup.confirmDeveloperMode() }
                         .font(.headline)
@@ -156,8 +185,12 @@ struct SetupScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemGroupedBackground))
         .task(id: step) {
-            guard step == .pair, let pairing else { return }
-            pairing.start()
+            if step == .pair { pairing?.start() }
+            // The person turns the tunnel on in WireGuard and comes back.
+            while step == .wireGuard, !Task.isCancelled {
+                if WireGuardTunnel.isOn { return setup.wireGuardIsOn() }
+                try? await Task.sleep(for: .seconds(1))
+            }
         }
         .onChange(of: pairing?.state) { _, state in
             if state == .done { setup.pairingDone() }

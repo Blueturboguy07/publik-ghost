@@ -1,6 +1,8 @@
 //! publik ghost core: pairs with the phone it runs on, opens a developer
 //! tunnel, and drives the location simulation service.
 
+pub mod loopback;
+
 use std::ffi::{CStr, CString, c_char};
 use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
@@ -585,6 +587,26 @@ pub extern "C" fn ghost_pair_note() -> *mut c_char {
 #[unsafe(no_mangle)]
 pub extern "C" fn ghost_pair_cancel() {
     pair_cancel()
+}
+
+/// The file for the WireGuard app: "ok|text", or "code|message".
+/// # Safety
+/// `keys` must be a valid C string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ghost_loopback_config(keys: *const c_char) -> *mut c_char {
+    let result = unsafe { text(keys) }.and_then(|keys| loopback::config(Path::new(keys)));
+    string_to_c(Some(match result {
+        Ok(config) => format!("ok|{config}"),
+        Err(e) => e.encode(),
+    }))
+}
+
+/// Starts the app's end of the WireGuard tunnel. Returns NULL on success.
+/// # Safety
+/// `keys` must be a valid C string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ghost_loopback_start(keys: *const c_char) -> *mut c_char {
+    to_c(unsafe { text(keys) }.and_then(|keys| loopback::start(Path::new(keys))))
 }
 
 fn to_c(result: Result<(), Failure>) -> *mut c_char {

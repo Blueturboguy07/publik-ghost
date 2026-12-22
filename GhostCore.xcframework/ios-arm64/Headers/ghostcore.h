@@ -24,4 +24,10 @@ char *ghost_pair_pin(void);
 char *ghost_pair_note(void);
 void ghost_pair_cancel(void);
 
+// The tunnel through the WireGuard app, for an install that cannot start its own.
+// `keys` is the file that holds this install's keys; the call makes it.
+// ghost_loopback_config returns "ok|text" or "code|message".
+char *ghost_loopback_config(const char *keys);
+char *ghost_loopback_start(const char *keys);
+
 #endif

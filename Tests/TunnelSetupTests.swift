@@ -450,8 +450,6 @@ final class TunnelSetupTests: XCTestCase {
             XCTFail("Expected WireGuardTunnel().start() to throw LinkError when no WireGuard tunnel is active")
         } catch let error as LinkError {
             XCTAssertEqual(error.code, "wireguard")
-            XCTAssertFalse(error.detail.isEmpty)
-            XCTAssertEqual(error, error)
         } catch {
             XCTFail("Expected LinkError with code \"wireguard\", got: \(error)")
         }

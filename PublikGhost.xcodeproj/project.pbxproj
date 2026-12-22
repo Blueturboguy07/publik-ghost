@@ -24,6 +24,7 @@
 		6B7DED50F63949A492D1D979 /* RoutePath.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC20254F22C705EF4F6C2210 /* RoutePath.swift */; };
 		750A9DD0EFB77397E4D29D4F /* PacketLoop.swift in Sources */ = {isa = PBXBuildFile; fileRef = E63C5354F95726CB29A9E9D3 /* PacketLoop.swift */; };
 		7B40E2D4FCBEEF948E3911E9 /* GhostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E2441A888F8A39F1933DEAB /* GhostTests.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* TunnelSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5D /* TunnelSetupTests.swift */; };
 		88E66081245AF0FF48EB6625 /* PlaceSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078134DA0A8F3F566CFAE072 /* PlaceSearch.swift */; };
 		89095107BF514790B4D995A5 /* SettingsGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBE39A096B2CF5811265F5AF /* SettingsGuide.swift */; };
 		8E87C3EFC3566FECE6E30BFE /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14D08C4EE5D300A89F55041 /* PacketTunnelProvider.swift */; };
@@ -76,6 +77,7 @@
 		25FDA621843F5F8640309D6C /* Publik.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Publik.swift; sourceTree = "<group>"; };
 		2641D1FC38A38E5B4EF6FE30 /* publik-app-token.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "publik-app-token.txt"; sourceTree = "<group>"; };
 		2E2441A888F8A39F1933DEAB /* GhostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhostTests.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5D /* TunnelSetupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelSetupTests.swift; sourceTree = "<group>"; };
 		46311A1427678C07305C36AF /* GhostApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhostApp.swift; sourceTree = "<group>"; };
 		463DF28F8220FB1FA010FE92 /* PublikLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublikLinks.swift; sourceTree = "<group>"; };
 		50919AAE9197F283DA133470 /* PublikPoll.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublikPoll.swift; sourceTree = "<group>"; };
@@ -148,6 +150,7 @@
 			isa = PBXGroup;
 			children = (
 				2E2441A888F8A39F1933DEAB /* GhostTests.swift */,
+				A1B2C3D4E5F60718293A4B5D /* TunnelSetupTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -328,6 +331,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7B40E2D4FCBEEF948E3911E9 /* GhostTests.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* TunnelSetupTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

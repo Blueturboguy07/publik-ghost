@@ -2,10 +2,19 @@ import SwiftUI
 
 @main
 struct GhostApp: App {
-    @State private var model = Demo.model() ?? GhostModel()
-    @State private var setup = Demo.setup() ?? Setup()
+    @State private var tunnel: ClashTunnel
+    @State private var model: GhostModel
+    @State private var setup: Setup
     @State private var pairing = Pairing()
     @StateObject private var gate = PublikGateModel()
+    @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        let tunnel = Demo.tunnel() ?? ClashTunnel()
+        _tunnel = State(initialValue: tunnel)
+        _model = State(initialValue: Demo.model() ?? GhostModel(tunnel: tunnel))
+        _setup = State(initialValue: Demo.setup(tunnel: tunnel) ?? Setup(tunnel: tunnel))
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -47,6 +56,18 @@ struct GhostApp: App {
                 guard step == nil, setup.isShown else { return }
                 setup.close()
                 Task { await model.connect() }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background { tunnel.appWentAway() }
+                guard phase == .active else { return }
+                tunnel.appCameBack()
+                // The person can turn the VPN on without the button.
+                if setup.isShown, setup.step?.isTunnel == true, !tunnel.waiting {
+                    Task { await tunnel.check() }
+                }
+            }
+            .onChange(of: model.tunnelIsOff) { _, off in
+                if off { setup.tunnelIsOff() }
             }
             .onChange(of: model.developerModeIsOff) { _, off in
                 if off { setup.developerModeIsOff() }

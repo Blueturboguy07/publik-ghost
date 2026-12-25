@@ -18,7 +18,7 @@ protocol DeviceLink: Sendable {
 /// Calls the Rust core. Each core call blocks, so each call runs off the main thread.
 struct CoreLink: DeviceLink {
     func connect(pairingPath: String, port: UInt16, imageDirectory: String) async throws {
-        try await run { ghost_connect(pairingPath, PacketLoop.peer, port, imageDirectory) }
+        try await run { ghost_connect(pairingPath, Loopback.peer, port, imageDirectory) }
     }
 
     func set(latitude: Double, longitude: Double) async throws {

@@ -34,10 +34,48 @@ enum Demo {
         #endif
     }
 
-    /// `-demo setup-update` and `-demo setup-devmode` show the setup steps.
-    /// Every other demo state skips setup.
+    /// `-demo-page 1` holds the animation of a setup step on its second screen.
+    static var guidePage: Int? {
+        #if DEBUG
+            isOn ? UserDefaults.standard.object(forKey: "demo-page").flatMap { Int("\($0)") } : nil
+        #else
+            nil
+        #endif
+    }
+
+    /// The VPN states: `-demo setup-get|setup-profile|setup-vpn|setup-vpn-off|setup-vpn-other|setup-vpn-profile|setup-vpn-done`.
     @MainActor
-    static func setup() -> Setup? {
+    static func tunnel() -> ClashTunnel? {
+        #if DEBUG
+            guard isOn else { return nil }
+            let arguments = ProcessInfo.processInfo.arguments
+            let state = arguments.first { $0.hasPrefix("setup-") } ?? ""
+            let store = UserDefaults(suiteName: "demo-tunnel")!
+            let isVPN = state.hasPrefix("setup-vpn")
+            store.set(!isVPN && state != "setup-get" && state != "setup-profile", forKey: ClashTunnel.doneKey)
+            store.set(isVPN, forKey: ClashTunnel.addedKey)
+            var system = ClashTunnel.System()
+            system.installed = { state != "setup-get" }
+            system.open = { _ in false }
+            system.probe = { state == "setup-vpn-done" ? .open : .silent }
+            system.vpn = {
+                state == "setup-vpn-other" ? .other : state == "setup-vpn-profile" ? .clashMi : .none
+            }
+            let tunnel = ClashTunnel(system: system, store: store)
+            // `open` fails in the demo, so this shows what a failed try shows.
+            if isVPN, state != "setup-vpn", state != "setup-vpn-done" {
+                Task { try? await tunnel.start() }
+            }
+            return tunnel
+        #else
+            return nil
+        #endif
+    }
+
+    /// `-demo setup-update` and `-demo setup-devmode` show the setup steps.
+    /// Every demo state without `setup-` skips setup.
+    @MainActor
+    static func setup(tunnel: ClashTunnel) -> Setup? {
         #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
             guard let index = arguments.firstIndex(of: "-demo"), index + 1 < arguments.count else {
@@ -45,10 +83,14 @@ enum Demo {
             }
             let store = UserDefaults(suiteName: "demo")!
             store.set(arguments[index + 1] != "setup-devmode", forKey: Setup.confirmedKey)
-            return Setup(
+            let setup = Setup(
+                tunnel: tunnel,
                 systemVersion: arguments[index + 1] == "setup-update"
                     ? 26 : GhostModel.minimumSystemVersion,
                 store: store, paired: arguments[index + 1] != "setup-pair")
+            // A setup demo state shows its step at launch, as after a tap on Connect.
+            _ = setup.readyToConnect()
+            return setup
         #else
             return nil
         #endif
@@ -109,7 +151,6 @@ enum Demo {
 
     struct QuietTunnel: LocalTunnel {
         func start() async throws {}
-        func stop() async {}
     }
 
     struct QuietImage: DeveloperImage {

@@ -30,6 +30,8 @@ final class GhostModel {
     private(set) var planning = false
     /// True after the core reports that Developer Mode is off. The app shows the setup step again.
     private(set) var developerModeIsOff = false
+    /// True after the local VPN did not start. The app shows the step that is missing.
+    private(set) var tunnelIsOff = false
 
     private let link: DeviceLink
     private let tunnel: LocalTunnel
@@ -48,7 +50,7 @@ final class GhostModel {
 
     init(
         link: DeviceLink = CoreLink(),
-        tunnel: LocalTunnel = SystemTunnel(),
+        tunnel: LocalTunnel,
         image: DeveloperImage = RemoteDeveloperImage(),
         findPorts: @escaping @MainActor () async -> [UInt16] = { await PairingPort.discover() },
         pairingPath: String = GhostModel.defaultPairingPath,
@@ -90,6 +92,7 @@ final class GhostModel {
         detail = nil
         developerModeIsOff = false
         pairingIsInvalid = false
+        tunnelIsOff = false
         if usesKeepAlive { keepAlive.askPermission() }
         do {
             try FileManager.default.createDirectory(
@@ -279,13 +282,14 @@ final class GhostModel {
         detail = reason.isEmpty ? nil : "\(code): \(reason)"
         developerModeIsOff = code == "devmode"
         pairingIsInvalid = code == "pairing"
+        tunnelIsOff = code == "vpn"
     }
 
     /// One short instruction for each failure.
     static func text(for code: String) -> String {
         switch code {
         case "system": "Update to iOS 27."
-        case "vpn": "Allow the VPN, then try again."
+        case "vpn": "The VPN is off."
         case "unreachable": "Turn on Wi-Fi, then try again."
         case "pairing": "Pair this iPhone again."
         case "devmode": "Turn on Developer Mode in Settings › Privacy & Security."

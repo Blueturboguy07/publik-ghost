@@ -1,0 +1,41 @@
+# Ghost profile for the app Clash Mi (mihomo configuration).
+# Host this file at https://publikhq.com/ghost/ghost.yaml
+#
+# It makes 10.7.0.1 an address of this iPhone, so that Ghost can reach the
+# developer services of the iPhone it runs on. It has no proxy server.
+# Only the routes below go into the VPN. All other traffic stays outside it.
+mode: rule
+log-level: error
+allow-lan: false
+bind-address: 127.0.0.1
+ipv6: false
+
+tun:
+  enable: true
+  stack: gvisor
+  auto-route: true
+  loopback-address:
+    - 10.7.0.1
+  # 172.19.0.0/30 is the VPN itself (Clash Mi sends DNS there). The IPv6 route
+  # is the VPN itself too: with no IPv6 entry, Clash Mi takes all IPv6 traffic.
+  route-address:
+    - 10.7.0.1/32
+    - 172.19.0.0/30
+    - fdfe:dcbe:9876::/126
+
+# Clash Mi always becomes the DNS server of the iPhone while its VPN is on.
+# "system" is not safe here: mihomo falls back to 114.114.114.114 with it.
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: normal
+  nameserver:
+    - 1.1.1.1
+    - 8.8.8.8
+
+proxies:
+  - name: Direct
+    type: direct
+
+rules:
+  - MATCH,DIRECT

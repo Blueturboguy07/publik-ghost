@@ -1,0 +1,53 @@
+# The iPhone file of a release. First raise the version in project.yml, run xcodegen generate, and merge to main. Then:
+#
+#   gh workflow run release-files.yml -R Blueturboguy07/publik-ghost --ref main
+#
+# It builds PublikGhost-<version>.ipa (tools/release-ipa.sh) and puts it into a DRAFT release v<version>.
+# A person looks at the draft and publishes it. This workflow never publishes and never makes a tag.
+name: Release files
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-files
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stop when the version is public already
+        run: |
+          version="$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"$/\1/p' project.yml)"
+          echo "TAG=v$version" >> "$GITHUB_ENV"
+          if [ "$(gh release view "v$version" --json isDraft -q .isDraft 2>/dev/null)" = "false" ]; then
+            echo "::error::v$version is public already. Raise the version in project.yml."; exit 1
+          fi
+
+      # The Xcode of 1.1.0. A different SDK can change the look of the app.
+      - run: sudo xcode-select -s /Applications/Xcode_26.2.app
+
+      - name: Build the file
+        env:
+          PUBLIK_APP_TOKEN: ${{ secrets.PUBLIK_APP_TOKEN }}
+        run: tools/release-ipa.sh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: out/*.ipa
+          if-no-files-found: error
+
+      - name: Draft release
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "publik ghost ${TAG#v}" --notes "SHA-256: \`$(shasum -a 256 out/*.ipa | cut -d' ' -f1)\`"
+          gh release upload "$TAG" out/*.ipa --clobber

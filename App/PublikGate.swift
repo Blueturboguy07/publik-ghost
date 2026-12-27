@@ -23,6 +23,8 @@ final class PublikGateModel: ObservableObject, PublikGateUI {
     @Published var signInSheet = false
     /// Delete account, step 3: publik's delete page in the in-app browser.
     @Published var deletePage: BrowserPage?
+    /// Account is open, for the names of the pages in a bug report.
+    @Published var accountIsOpen = false
     /// The Settings switch for usage counting (consent.json).
     @Published var usageCounting = Publik.usageConsent {
         didSet { Publik.usageConsent = usageCounting }
@@ -129,6 +131,7 @@ final class PublikGateModel: ObservableObject, PublikGateUI {
         }
         busy = false
         busySince = nil
+        if s.id == "unreachable" { PublikReport.message(s.body) }
         let id = UUID()
         #if PUBLIK_TEST_HOOKS
         if let action = testPress, s.buttons.contains(where: { $0.action == action }) {
@@ -221,6 +224,7 @@ struct PublikGateView: View {
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemGroupedBackground))
+        .overlay(alignment: .topTrailing) { ReportButton().padding(.trailing, 16).padding(.top, 8) }
         // The person closed the publik page (Done): check the sign-in at once, not at the next 3 s check.
         .sheet(item: $model.browser, onDismiss: { Publik.pollNow() }) { page in
             PublikBrowser(url: page.url).ignoresSafeArea()
@@ -297,6 +301,8 @@ struct AccountView: View {
                 dismiss()
             }) { PublikBrowser(url: $0.url).ignoresSafeArea() }
         }
+        .onAppear { model.accountIsOpen = true }
+        .onDisappear { model.accountIsOpen = false }
     }
 }
 

@@ -82,6 +82,7 @@ struct MapScreen: View {
             .padding(.horizontal, 14)
             .frame(height: 48)
             .background(.regularMaterial, in: .capsule)
+            ReportButton()
             if let account, !searching { AccountButton(model: account) }
             }
 

@@ -259,6 +259,9 @@ struct SetupScreen: View {
         .onChange(of: pairing?.state) { _, state in
             if state == .done { setup.pairingDone() }
         }
+        .onChange(of: tunnel.failed) { _, failed in
+            if failed { PublikReport.message(tunnel.note) }
+        }
         .onDisappear { if step == .pair { pairing?.stop() } }
     }
 

@@ -37,6 +37,17 @@
 	<string>publik ghost connects to the developer services of this iPhone.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>The map shows the location that your iPhone reports, so you can check the simulation.</string>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>ladybug</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Report a Bug</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>publik.report-a-bug</string>
+		</dict>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

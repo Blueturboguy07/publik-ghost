@@ -19,9 +19,13 @@ extension CLLocationCoordinate2D: @retroactive Equatable {
 final class GhostModel {
     private(set) var phase: Phase = .idle
     private(set) var busy = false
-    private(set) var message: String?
+    private(set) var message: String? {
+        didSet { if let message { PublikReport.message(message) } }
+    }
     /// The technical reason from the core, for a failure with no clear cause.
-    private(set) var detail: String?
+    private(set) var detail: String? {
+        didSet { if let detail { PublikReport.coreMessage(detail) } }
+    }
     /// True after the iPhone refuses the saved pairing. The app shows the pairing step again.
     private(set) var pairingIsInvalid = false
     /// The route that the iPhone follows now.

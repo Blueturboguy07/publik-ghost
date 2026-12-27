@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct GhostApp: App {
+    /// "Report a Bug" in the menu of the app's icon.
+    @UIApplicationDelegateAdaptor(PublikReportAppDelegate.self) private var publikReport
     @State private var tunnel: ClashTunnel
     @State private var model: GhostModel
     @State private var setup: Setup
@@ -14,6 +16,19 @@ struct GhostApp: App {
         _tunnel = State(initialValue: tunnel)
         _model = State(initialValue: Demo.model() ?? GhostModel(tunnel: tunnel))
         _setup = State(initialValue: Demo.setup(tunnel: tunnel) ?? Setup(tunnel: tunnel))
+        PublikReport.installKey = { Publik.readCredential()?.key }
+        #if PUBLIK_TEST_HOOKS
+            // A test build with a different publik sends its reports there too.
+            if let url = URL(string: "\(Publik.origin)/api/report") { PublikReport.address = url }
+        #endif
+    }
+
+    /// The name of the page that the person sees, for a bug report. It never has a place.
+    private var page: String {
+        if gate.showsWall, !Demo.isOn { return "Sign in" }
+        if gate.accountIsOpen { return "Account" }
+        if setup.isShown, let step = setup.step { return "Setup: \(step.title)" }
+        return "Map"
     }
 
     var body: some Scene {
@@ -37,6 +52,7 @@ struct GhostApp: App {
                                     HStack {
                                         CloseButton { setup.close() }
                                         Spacer()
+                                        ReportButton()
                                         if !Demo.isOn { AccountButton(model: gate) }
                                     }
                                     .padding(.horizontal, 16)
@@ -51,6 +67,7 @@ struct GhostApp: App {
             .animation(.smooth, value: setup.isShown)
             .animation(.smooth, value: gate.showsWall)
             .tint(Theme.blue)
+            .onChange(of: page, initial: true) { _, page in PublikReport.page(page) }
             .onChange(of: setup.step) { _, step in
                 // The last step is complete: go back to the map and connect.
                 guard step == nil, setup.isShown else { return }
@@ -92,6 +109,21 @@ struct CloseButton: View {
                 .background(.regularMaterial, in: .circle)
         }
         .accessibilityLabel("Close")
+    }
+}
+
+/// Opens the page "Report a Bug". It looks like Close and Account.
+struct ReportButton: View {
+    var body: some View {
+        Button {
+            PublikReport.present()
+        } label: {
+            Image(systemName: "ladybug")
+                .foregroundStyle(.secondary)
+                .frame(width: 48, height: 48)
+                .background(.regularMaterial, in: .circle)
+        }
+        .accessibilityLabel("Report a Bug")
     }
 }
 

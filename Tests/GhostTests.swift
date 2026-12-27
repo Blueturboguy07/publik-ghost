@@ -640,3 +640,26 @@ final class RouteModelTests: XCTestCase {
         XCTAssertEqual(model.phase, .idle)
     }
 }
+
+@MainActor
+final class ReportTests: XCTestCase {
+    func testTheIconHasReportABug() throws {
+        let items = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "UIApplicationShortcutItems") as? [[String: Any]])
+        XCTAssertEqual(items.map { $0["UIApplicationShortcutItemType"] as? String }, ["publik.report-a-bug"])
+    }
+
+    /// The core can put the place into an error text. The person sees it, but a report never has it.
+    func testAReportHasNoPlace() async throws {
+        XCTAssertEqual(PublikReport.appSlug, "ghost-ios")
+        let error = LinkError(code: "lost", detail: "no answer to 41.8826, -87,6233 [52, 49]")
+        let model = GhostModel(
+            link: ScriptLink(script: Script([error])), tunnel: QuietTunnel(), image: FakeImage(), findPorts: { [] },
+            pairingPath: NSTemporaryDirectory() + "report/pairing.plist", usesKeepAlive: false, systemVersion: 27)
+        await model.connect()
+        XCTAssertEqual(model.detail, "lost: no answer to 41.8826, -87,6233 [52, 49]")
+        try await Task.sleep(for: .milliseconds(100))
+        let sent = PublikReport.details
+        XCTAssertTrue(sent.contains("Connection lost. Connect again. | lost: no answer to #, -# [#, #]"), sent)
+        XCTAssertFalse(sent.contains("8826") || sent.contains("6233"), sent)
+    }
+}

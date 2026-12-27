@@ -25,7 +25,9 @@ final class Pairing {
 
     private(set) var state: State = .idle
     /// The technical reason of the last failed attempt.
-    private(set) var note: String?
+    private(set) var note: String? {
+        didSet { if let note { PublikReport.coreMessage(note) } }
+    }
 
     private let path: String
     @ObservationIgnored private var service: NetService?

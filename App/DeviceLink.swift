@@ -7,6 +7,14 @@ struct LinkError: Error, Equatable {
     var detail: String = ""
 }
 
+extension PublikReport {
+    /// An error text of the core, for a bug report. A number in it can be a coordinate, and the
+    /// place of the person is private, so the report gets "#" for each number.
+    nonisolated static func coreMessage(_ text: String) {
+        message(text.replacingOccurrences(of: "[0-9]+([.,][0-9]+)*", with: "#", options: .regularExpression))
+    }
+}
+
 /// The connection to the developer services of this iPhone.
 protocol DeviceLink: Sendable {
     func connect(pairingPath: String, port: UInt16, imageDirectory: String) async throws

@@ -48,6 +48,18 @@ Each step shows a small animation of the Settings app that taps the correct rows
 
 Simulator screenshots: `-demo setup-update`, `setup-get`, `setup-profile`, `setup-vpn`, `setup-vpn-off`, `setup-vpn-other`, `setup-vpn-profile`, `setup-vpn-done`, `setup-devmode`, `setup-pair`. Add `-demo-page 0` (or 1, 2) to hold the animation on one screen.
 
+## Report a Bug
+
+The round bug button is at the top right of the sign-in page, the map, and the setup steps. The same page opens from the menu of the app's icon (long press). `App/PublikReport.swift` has the page and the call. The report has the slug `ghost-ios`, because `ghost` is the desktop app on publik.
+
+A report never has the place of the person: no search text, no coordinates, no route. An error text of the core gets `#` for each number (`PublikReport.coreMessage`).
+
+## Release (iPhone)
+
+1. Raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`. Run `xcodegen generate` (`App/publik-app-token.txt` must exist, git ignores it). Merge to `main`.
+2. Run `gh workflow run release-files.yml -R Blueturboguy07/publik-ghost --ref main`. It makes `PublikGhost-<version>.ipa` with `tools/release-ipa.sh` and puts it into a draft release.
+3. Look at the draft, write the notes, and publish it.
+
 ## Clash Mi profile
 
 `clash-mi/ghost.yaml` must be public at `https://publikhq.com/ghost/ghost.yaml` (`ClashMi.profile`). Only `10.7.0.1` and the addresses of the VPN itself go into the VPN. Clash Mi always becomes the DNS server of the iPhone while its VPN is on; the profile sends DNS to 1.1.1.1 and 8.8.8.8. The link has `overwrite=false`, because Clash Mi otherwise uses its own DNS list.

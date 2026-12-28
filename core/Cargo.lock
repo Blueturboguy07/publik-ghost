@@ -455,7 +455,10 @@ dependencies = [
 name = "ghostcore"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "idevice",
+ "libc",
+ "serde_json",
  "tokio",
 ]
 

@@ -42,7 +42,7 @@ The app opens on the map after sign-in. The setup steps show in front of the map
 | Add the Ghost settings | The profile link was not opened | The person comes back from Clash Mi. The app cannot read the profiles of Clash Mi. |
 | Turn on the VPN | The VPN did not work yet, or Connect could not turn it on | `10.7.0.1` answers. A green check shows. |
 | Turn on Developer Mode | The person has not confirmed it | The person taps **It is on**. If the core later reports that Developer Mode is off, the step comes back. |
-| Pair this iPhone | The app has no pairing file | The person taps **publik ghost** in Settings. If the iPhone later refuses the pairing, the step comes back. |
+| Pair this iPhone | The app has no pairing file | The person taps **publik ghost** in Settings. If the iPhone later refuses the pairing, the step comes back. A broken connection keeps the pairing: the app tries again, and the map then shows **Pair again**. |
 
 Each step shows a small animation of the Settings app that taps the correct rows, the path as one line, and an **Open Settings** button. An app cannot read the Developer Mode switch and cannot open a specific Settings page, so the button opens Settings and the path tells the person where to go.
 

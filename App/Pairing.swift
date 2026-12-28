@@ -36,12 +36,14 @@ final class Pairing {
     @ObservationIgnored private var background = UIBackgroundTaskIdentifier.invalid
     @ObservationIgnored private lazy var keepAlive = KeepAlive()
 
-    init(path: String = GhostModel.defaultPairingPath) {
+    init(path: String = GhostModel.defaultPairingPath, state: State = .idle) {
         self.path = path
+        self.state = state
     }
 
     func start() {
-        guard state == .idle else { return }
+        // After `done` the step can come back: then the iPhone must pair again.
+        guard state == .idle || state == .done else { return }
         state = .waiting
         run += 1
         let run = run

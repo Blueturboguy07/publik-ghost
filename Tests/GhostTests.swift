@@ -393,6 +393,57 @@ final class GhostModelTests: XCTestCase {
         XCTAssertEqual(ports, [49152, 50000])
     }
 
+    func testABrokenConnectionGetsMoreTriesAndKeepsThePairing() async {
+        let cut = LinkError(code: "dropped", detail: "Socket is not connected")
+        let recovers = model(Script([cut, cut, nil]))
+        await recovers.connect()
+        XCTAssertEqual(recovers.phase, .ready)
+
+        let script = Script([cut, cut, cut, nil])
+        let fails = model(script)
+        await fails.connect()
+        XCTAssertEqual(fails.phase, .idle)
+        XCTAssertFalse(fails.pairingIsInvalid)
+        XCTAssertTrue(fails.connectionDropped)
+        XCTAssertEqual(fails.detail, "dropped: Socket is not connected")
+        let ports = await script.ports
+        XCTAssertEqual(ports, [49152, 49152, 49152])
+    }
+
+    func testOnlyARefusalAsksForANewPairing() async {
+        let script = Script([LinkError(code: "pairing"), nil])
+        let model = model(script)
+        await model.connect()
+        XCTAssertTrue(model.pairingIsInvalid)
+        XCTAssertFalse(model.connectionDropped)
+        let ports = await script.ports
+        XCTAssertEqual(ports.count, 1)
+    }
+
+    func testDoesNotConnectBeforeThePersonIsBackInTheApp() async {
+        let script = Script([nil])
+        var back: CheckedContinuation<Void, Never>?
+        let model = GhostModel(
+            link: ScriptLink(script: script), tunnel: QuietTunnel(), image: FakeImage(), findPorts: { [] },
+            inFront: { await withCheckedContinuation { back = $0 } },
+            pairingPath: NSTemporaryDirectory() + "ghost-tests/pairing.plist", usesKeepAlive: false,
+            systemVersion: 27)
+        let connecting = Task { await model.connect() }
+        for _ in 0..<200 where back == nil { try? await Task.sleep(for: .milliseconds(10)) }
+        let early = await script.ports
+        XCTAssertTrue(early.isEmpty)
+        back?.resume()
+        await connecting.value
+        XCTAssertEqual(model.phase, .ready)
+    }
+
+    func testThePairingStepWorksASecondTime() {
+        let pairing = Pairing(path: NSTemporaryDirectory() + "second-pairing.plist", state: .done)
+        pairing.start()
+        XCTAssertEqual(pairing.state, .waiting)
+        pairing.stop()
+    }
+
     func testFailureShowsOneInstruction() async {
         let script = Script([LinkError(code: "devmode")])
         let model = model(script)

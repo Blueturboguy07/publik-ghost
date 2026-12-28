@@ -177,7 +177,7 @@ final class Setup {
         paired = true
     }
 
-    /// The iPhone refused the saved pairing: remove it and show the step again.
+    /// The iPhone refused the saved pairing, or the person wants to pair again: remove it and show the step again.
     func pairingIsInvalid() {
         try? FileManager.default.removeItem(atPath: pairingPath)
         paired = false

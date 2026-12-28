@@ -1,47 +1,55 @@
-# TEMPORARY: builds the core for branch fix/pair-loop and tests it. Delete before the merge.
+# TEMPORARY: tests the app of branch fix/pair-loop. Delete before the merge.
 name: Pair loop
 on:
   push:
     branches: [fix/pair-loop]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  build:
+  app:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [before, after]
     steps:
       - uses: actions/checkout@v4
       - run: sudo xcode-select -s /Applications/Xcode_26.2.app
-      - run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
-      - name: Core tests
-        run: cd core && cargo test -- --nocapture
-      - name: Build GhostCore.xcframework
-        run: sh core/build-xcframework.sh && ls -l GhostCore.xcframework/*/libghostcore.a && git status --short
-      - name: App tests without the app fixes, then with them
+      - name: Start the simulator
+        timeout-minutes: 10
         run: |
-          set -o pipefail
-          [ -s App/publik-app-token.txt ] || printf 'pat_test' > App/publik-app-token.txt
           id="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS-26" in k for d in v if d["name"].startswith("iPhone")))')"
-          run() { xcodebuild test -project PublikGhost.xcodeproj -scheme PublikGhost -destination "id=$id" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$1" | grep -E "error:|Test Case.*(failed|passed)|Executed|TEST" ; }
-          cp App/Pairing.swift p.bak; cp App/GhostModel.swift m.bak
+          echo "ID=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id" | tail -3
+      - name: Take the app repairs out
+        if: matrix.part == 'before'
+        run: |
           sed -i '' 's/guard state == .idle || state == .done else/guard state == .idle else/' App/Pairing.swift
           sed -i '' -e 's/^            await inFront()$//' -e 's/triesAfterDrop = 2/triesAfterDrop = 0/' App/GhostModel.swift
           git diff --stat -- App
-          echo "== BEFORE (must fail)"; run before.log && { echo "::error::The tests pass without the fixes"; exit 1; }
-          mv p.bak App/Pairing.swift; mv m.bak App/GhostModel.swift
-          echo "== AFTER"; run after.log
+      - name: Build
+        timeout-minutes: 12
+        run: |
+          [ -s App/publik-app-token.txt ] || printf 'pat_test' > App/publik-app-token.txt
+          xcodebuild build-for-testing -project PublikGhost.xcodeproj -scheme PublikGhost -destination "id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:" build.log; exit 1; }
+      - name: Test
+        timeout-minutes: 12
+        run: |
+          (sleep 240; xcrun simctl io "$ID" screenshot hang.png; ps ax | grep -E "xctest|ghost" | cut -c1-200 > ps.txt; sample "publik ghost" 3 -file sample.txt) >/dev/null 2>&1 &
+          code=0
+          NSUnbufferedIO=YES perl -e 'alarm 600; exec @ARGV' xcodebuild test-without-building -project PublikGhost.xcodeproj -scheme PublikGhost -destination "id=$ID" -derivedDataPath dd -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 60 CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || code=$?
+          grep -E "error:|Test Case.*failed|Executed|\*\* TEST" test.log || true
+          echo "xcodebuild: $code"
+          if [ "${{ matrix.part }}" = after ]; then exit $code; fi
+          grep -q "Test Case.*failed" test.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: result
+          name: ${{ matrix.part }}
           path: |
-            before.log
-            after.log
-            GhostCore.xcframework
-      - name: Commit the new core
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add GhostCore.xcframework
-          git commit -m "Build GhostCore.xcframework from the core of 1.1.2" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
-          git push origin HEAD:fix/pair-loop
+            *.log
+            hang.png
+            ps.txt
+            sample.txt

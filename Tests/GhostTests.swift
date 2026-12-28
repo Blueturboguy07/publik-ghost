@@ -55,11 +55,12 @@ final class ClashTunnelTests: XCTestCase {
     }
 
     func testTheLinks() throws {
-        XCTAssertEqual(
-            ClashMi.install.absoluteString,
-            "clashmi://install-config?url=https%3A%2F%2Fpublikhq.com%2Fghost%2Fghost.yaml&name=Ghost&overwrite=false")
-        let items = try XCTUnwrap(URLComponents(url: ClashMi.install, resolvingAgainstBaseURL: false)?.queryItems)
-        XCTAssertEqual(items.first { $0.name == "url" }?.value, ClashMi.profile)
+        // Clash Mi refuses the link with no address. It cuts the space, so its fields are empty.
+        XCTAssertEqual(ClashMi.form.absoluteString, "clashmi://install-config?url=%20&overwrite=false")
+        let items = try XCTUnwrap(URLComponents(url: ClashMi.form, resolvingAgainstBaseURL: false)?.queryItems)
+        XCTAssertEqual(items.first { $0.name == "url" }?.value, " ")
+        XCTAssertEqual(ClashMi.fields.map(\.name), ["Clash Profile Link", "Remark"])
+        XCTAssertEqual(ClashMi.fields.map(\.value), ["https://publikhq.com/ghost/ghost.yaml", "Ghost"])
         XCTAssertEqual(ClashMi.connect.absoluteString, "clashmi://connect")
         XCTAssertEqual(ClashMi.store.host(), "apps.apple.com")
         XCTAssertTrue(ClashMi.store.path().hasSuffix("id6744321968"))
@@ -206,7 +207,7 @@ final class ClashTunnelTests: XCTestCase {
         XCTAssertFalse(tunnel.failed)
     }
 
-    func testStepsGoOnByThemselves() async {
+    func testStepsForTheVPN() async {
         let phone = FakePhone()
         phone.installed = false
         let tunnel = phone.tunnel(added: false)
@@ -218,13 +219,14 @@ final class ClashTunnelTests: XCTestCase {
         phone.installed = true
         tunnel.appCameBack()
         XCTAssertEqual(setup.step, .addProfile)
-        // A look at a different app does not complete the step.
-        tunnel.appWentAway()
-        tunnel.appCameBack()
-        XCTAssertEqual(setup.step, .addProfile)
-        await tunnel.openProfile()
-        tunnel.appWentAway()
-        tunnel.appCameBack()
+        // The person comes back to copy the second value: the step must stay.
+        for _ in ClashMi.fields {
+            await tunnel.openForm()
+            tunnel.appWentAway()
+            tunnel.appCameBack()
+            XCTAssertEqual(setup.step, .addProfile)
+        }
+        tunnel.confirmProfile()
         XCTAssertEqual(setup.step, .turnOnVPN)
         phone.answer = .open
         await tunnel.check()
@@ -233,19 +235,9 @@ final class ClashTunnelTests: XCTestCase {
         XCTAssertEqual(setup.step, .developerMode)
         setup.confirmDeveloperMode()
         XCTAssertNil(setup.step)
-        XCTAssertEqual(phone.opened, [ClashMi.store, ClashMi.install])
+        XCTAssertEqual(phone.opened, [ClashMi.store, ClashMi.form, ClashMi.form])
         // The next launch remembers it.
         XCTAssertTrue(ClashTunnel(system: phone.system, store: phone.store).done)
-    }
-
-    func testCancelledProfileLinkDoesNotCompleteTheStep() async {
-        let phone = FakePhone()
-        phone.opens = false
-        let tunnel = phone.tunnel(added: false)
-        await tunnel.openProfile()
-        tunnel.appWentAway()
-        tunnel.appCameBack()
-        XCTAssertFalse(tunnel.added)
     }
 
     func testLaterConnectTurnsTheVPNOnWithoutTheSteps() async {

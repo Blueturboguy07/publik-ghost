@@ -13,16 +13,14 @@ struct GuidePage: Equatable {
         case settings
         /// An app page in the App Store.
         case store
-        /// "Add Profile Link" in Clash Mi. The button is the check mark at the top.
-        case form
         /// The first screen of Clash Mi.
         case home
         /// The first screen of Clash Mi with the VPN on. The target is My Profiles.
         case profiles
         /// The first screen of Clash Mi with the link back to this app.
         case back(to: String)
-        /// A message with one or two buttons.
-        case alert(other: String?)
+        /// A message with two buttons.
+        case alert(other: String)
     }
 
     let title: String
@@ -70,7 +68,6 @@ struct SettingsGuide: View {
         switch page.look {
         case .settings: self.page(page)
         case .store: store(page)
-        case .form: form(page)
         case .home: home(page, back: nil)
         case .profiles: home(page, back: nil, profiles: true)
         case .back(let app): home(page, back: app)
@@ -100,42 +97,6 @@ struct SettingsGuide: View {
             .frame(height: 130)
         }
         .padding(20)
-    }
-
-    private func form(_ page: GuidePage) -> some View {
-        VStack(spacing: 18) {
-            HStack {
-                Image(systemName: "chevron.left").foregroundStyle(.secondary)
-                Spacer()
-                Text(page.title).font(.headline)
-                Spacer()
-                Image(systemName: page.symbol)
-                    .foregroundStyle(done ? Theme.green : .primary)
-                    .overlay { touch }
-            }
-            .font(.title3.weight(.semibold))
-            .padding(.top, 28)
-            VStack(alignment: .leading, spacing: 14) {
-                field(ClashMi.profile.replacingOccurrences(of: "https://", with: ""))
-                field(page.row)
-                Capsule().fill(.primary.opacity(0.08)).frame(width: 120, height: 10)
-                Capsule().fill(.primary.opacity(0.08)).frame(width: 90, height: 10)
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.tertiarySystemGroupedBackground), in: .rect(cornerRadius: 16))
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 18)
-    }
-
-    private func field(_ text: String) -> some View {
-        Text(text)
-            .font(.footnote)
-            .lineLimit(1)
-            .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.15)) }
     }
 
     private func home(_ page: GuidePage, back: String?, profiles: Bool = false) -> some View {
@@ -180,7 +141,7 @@ struct SettingsGuide: View {
         .padding(.horizontal, 18)
     }
 
-    private func alert(_ page: GuidePage, other: String?) -> some View {
+    private func alert(_ page: GuidePage, other: String) -> some View {
         ZStack {
             Color.black.opacity(0.2)
             VStack(spacing: 18) {
@@ -192,7 +153,7 @@ struct SettingsGuide: View {
                     if case .button(let label, _) = page.action {
                         alertButton(label, main: true).overlay { touch(on: .white) }
                     }
-                    if let other { alertButton(other, main: false) }
+                    alertButton(other, main: false)
                 }
             }
             .padding(18)

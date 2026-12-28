@@ -13,8 +13,8 @@ enum SetupStep: Equatable {
     var title: String {
         switch self {
         case .update: "Update to iOS 27"
-        case .getClashMi: "Get Clash Mi"
-        case .addProfile: "Add the Ghost settings"
+        case .getClashMi: "Download Clash Mi"
+        case .addProfile: "Copy these 2 into Clash Mi"
         case .turnOnVPN: "Turn on the VPN"
         case .developerMode: "Turn on Developer Mode"
         case .pair: "Pair this iPhone"
@@ -24,19 +24,39 @@ enum SetupStep: Equatable {
     /// The steps for the local VPN. The app can check them.
     var isTunnel: Bool { [.getClashMi, .addProfile, .turnOnVPN].contains(self) }
 
-    /// Where to go in the Settings app, or what to tap in Clash Mi.
+    /// What to do, in order. The last line of a step in a different app says to come back.
+    var lines: [String] {
+        switch self {
+        case .getClashMi:
+            [
+                "Download this free app.",
+                "Open it. Tap **Accept & Continue**, then **Done**.",
+                "**COME BACK HERE.**",
+            ]
+        case .addProfile:
+            [
+                "Copy the link. Tap **Open Clash Mi** and paste it into **\(ClashMi.fields[0].name)**.",
+                "**COME BACK HERE.** Copy **\(ClashMi.profileName)** and paste it into **\(ClashMi.fields[1].name)**.",
+                "In Clash Mi, tap **✓** at the top right, then **OK**.",
+                "**COME BACK HERE** and tap **I pasted both**.",
+            ]
+        case .update, .turnOnVPN, .developerMode, .pair: []
+        }
+    }
+
+    /// Where to go in the Settings app, or what to tap in Clash Mi. The steps with
+    /// `lines` have no path.
     var path: [String] {
         switch self {
         case .update: ["Settings", "General", "Software Update"]
-        case .getClashMi: ["App Store", "Clash Mi", "Get"]
-        case .addProfile: ["Clash Mi", "✓", "OK"]
+        case .getClashMi, .addProfile: []
         case .turnOnVPN: ["Clash Mi", "Allow", Pairing.hostName]
         case .developerMode, .pair: ["Settings", "Privacy & Security", "Developer Mode"]
         }
     }
 
-    /// The screens the animation shows, in order. The names in Clash Mi come from
-    /// its English version 1.0.34.
+    /// The screens the animation shows, in order. `addProfile` has the two values
+    /// instead. The names in Clash Mi come from its English version 1.0.34.
     var pages: [GuidePage] {
         switch self {
         case .update:
@@ -54,15 +74,7 @@ enum SetupStep: Equatable {
                     title: "App Store", symbol: "network", tint: Theme.blue, row: "Clash Mi",
                     action: .button("Get", done: "Open"), look: .store)
             ]
-        case .addProfile:
-            [
-                GuidePage(
-                    title: "Add Profile Link", symbol: "checkmark", tint: Theme.blue,
-                    row: ClashMi.profileName, action: .button("", done: ""), look: .form, main: true),
-                GuidePage(
-                    title: "Added successfully", symbol: "", tint: Theme.blue, row: "",
-                    action: .button("OK", done: "OK"), look: .alert(other: nil)),
-            ]
+        case .addProfile: []
         case .turnOnVPN:
             [
                 GuidePage(
@@ -208,6 +220,8 @@ struct SetupScreen: View {
     /// The VPN works. The green check shows, then the next step comes.
     private var tunnelWorks: Bool { step.isTunnel && tunnel.state == .ready }
 
+    private var showsFields: Bool { step == .addProfile && !tunnelWorks }
+
     private var otherProfile: Bool {
         step == .turnOnVPN && tunnel.failed && tunnel.state == .noAnswer
     }
@@ -217,17 +231,22 @@ struct SetupScreen: View {
             Spacer(minLength: 24)
             if tunnelWorks {
                 GuideDone()
-            } else {
+            } else if !showsFields {
                 SettingsGuide(pages: otherProfile ? GuidePage.selectProfile : step.pages)
                     .id(otherProfile ? "profile" : step.title)
             }
-            Spacer(minLength: 24)
+            if !showsFields { Spacer(minLength: 24) }
             VStack(spacing: 10) {
                 Text(tunnelWorks ? "The VPN works" : step.title)
                     .font(.title.bold())
                     .multilineTextAlignment(.center)
                 if !tunnelWorks {
-                    PathLine(path: otherProfile ? ["Clash Mi", "My Profiles", ClashMi.profileName] : step.path)
+                    if showsFields { CopyFields(fields: ClashMi.fields).padding(.top, 14) }
+                    if step.lines.isEmpty {
+                        PathLine(path: otherProfile ? ["Clash Mi", "My Profiles", ClashMi.profileName] : step.path)
+                    } else {
+                        StepLines(lines: step.lines)
+                    }
                     if let hint {
                         Text(hint)
                             .font(.subheadline)
@@ -238,6 +257,7 @@ struct SetupScreen: View {
                 if step == .pair { pairingStatus }
             }
             .padding(.bottom, 28)
+            if showsFields { Spacer(minLength: 0) }
             buttons
                 .opacity(tunnelWorks ? 0 : 1)
                 .disabled(tunnelWorks)
@@ -267,7 +287,6 @@ struct SetupScreen: View {
 
     private var hint: String? {
         switch step {
-        case .addProfile: "First time? Tap Accept & Continue, then Done."
         case .turnOnVPN: tunnel.note
         default: nil
         }
@@ -278,7 +297,7 @@ struct SetupScreen: View {
             Button {
                 switch step {
                 case .getClashMi: Task { await tunnel.openStore() }
-                case .addProfile: Task { await tunnel.openProfile() }
+                case .addProfile: Task { await tunnel.openForm() }
                 case .turnOnVPN: Task { try? await tunnel.start() }
                 case .update, .developerMode, .pair:
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -292,6 +311,9 @@ struct SetupScreen: View {
             }
             .buttonStyle(GhostButton())
             .disabled(step == .turnOnVPN && tunnel.waiting)
+            if step == .addProfile {
+                secondButton("I pasted both") { tunnel.confirmProfile() }
+            }
             if step == .developerMode {
                 secondButton("It is on") { setup.confirmDeveloperMode() }
             }
@@ -304,7 +326,7 @@ struct SetupScreen: View {
     private var buttonTitle: String {
         switch step {
         case .getClashMi: "Open App Store"
-        case .addProfile: "Add settings"
+        case .addProfile: "Open Clash Mi"
         case .turnOnVPN: tunnel.failed ? "Try again" : "Turn on"
         case .update, .developerMode, .pair: "Open Settings"
         }
@@ -337,6 +359,71 @@ struct SetupScreen: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
         }
+    }
+}
+
+/// The numbered lines of a step.
+private struct StepLines: View {
+    let lines: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text("\(index + 1)")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(Theme.blue)
+                        .frame(width: 14)
+                    Text(LocalizedStringKey(line))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 14)
+    }
+}
+
+/// The values for Clash Mi, each with its own Copy button.
+private struct CopyFields: View {
+    let fields: [ClashMi.Field]
+    /// The clipboard holds one value, so only the last one has the check mark.
+    @State private var copied: String?
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ForEach(fields, id: \.name) { field in
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(field.name)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text(field.value)
+                            .font(.body.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                    }
+                    Spacer(minLength: 0)
+                    Button {
+                        UIPasteboard.general.string = field.value
+                        copied = field.name
+                    } label: {
+                        Text(copied == field.name ? "Copied" : "Copy")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 76, height: 44)
+                            .background(copied == field.name ? Theme.green : Theme.blue, in: .capsule)
+                    }
+                    .accessibilityLabel("\(copied == field.name ? "Copied" : "Copy") \(field.name)")
+                }
+                .padding(16)
+                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+            }
+        }
+        // Without it, the values get smaller to save height.
+        .fixedSize(horizontal: false, vertical: true)
+        .animation(.snappy(duration: 0.2), value: copied)
     }
 }
 

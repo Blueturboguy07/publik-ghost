@@ -38,8 +38,8 @@ The app opens on the map after sign-in. The setup steps show in front of the map
 | Step | Shown when | How it ends |
 |---|---|---|
 | Update to iOS 27 | iOS is older than 27 | Only an update ends it. The app cannot connect on an older iOS. |
-| Get Clash Mi | Clash Mi is not installed | The person comes back with Clash Mi installed. |
-| Add the Ghost settings | The profile link was not opened | The person comes back from Clash Mi. The app cannot read the profiles of Clash Mi. |
+| Download Clash Mi | Clash Mi is not installed | The person comes back with Clash Mi installed. |
+| Copy these 2 into Clash Mi | The person has not confirmed it | The person pastes the link and the name into Clash Mi and taps **I pasted both**. The app cannot read the profiles of Clash Mi. |
 | Turn on the VPN | The VPN did not work yet, or Connect could not turn it on | `10.7.0.1` answers. A green check shows. |
 | Turn on Developer Mode | The person has not confirmed it | The person taps **It is on**. If the core later reports that Developer Mode is off, the step comes back. |
 | Pair this iPhone | The app has no pairing file | The person taps **publik ghost** in Settings. If the iPhone later refuses the pairing, the step comes back. A broken connection keeps the pairing: the app tries again, and the map then shows **Pair again**. |
@@ -62,7 +62,7 @@ A report never has the place of the person: no search text, no coordinates, no r
 
 ## Clash Mi profile
 
-`clash-mi/ghost.yaml` must be public at `https://publikhq.com/ghost/ghost.yaml` (`ClashMi.profile`). Only `10.7.0.1` and the addresses of the VPN itself go into the VPN. Clash Mi always becomes the DNS server of the iPhone while its VPN is on; the profile sends DNS to 1.1.1.1 and 8.8.8.8. The link has `overwrite=false`, because Clash Mi otherwise uses its own DNS list.
+`clash-mi/ghost.yaml` must be public at `https://publikhq.com/ghost/ghost.yaml` (`ClashMi.profile`). Only `10.7.0.1` and the addresses of the VPN itself go into the VPN. Clash Mi always becomes the DNS server of the iPhone while its VPN is on; the profile sends DNS to 1.1.1.1 and 8.8.8.8. **Open Clash Mi** opens the empty form "Add Profile Link" (`clashmi://install-config?url=%20&overwrite=false`), and the person pastes the two values. `overwrite=false` is necessary: with its own settings, Clash Mi answers DNS questions with addresses (172.19.0.0/16) that the profile does not route, so no website opens. A person who opens the form by hand must set **Core Overwrite** to **Built-in - No Overwrite**.
 
 Xcode 26.2 has no iOS 27 SDK, so the iOS 27 rule is a check at run time (`GhostModel.minimumSystemVersion`). Set the deployment target to 27.0 when Xcode has the iOS 27 SDK.
 

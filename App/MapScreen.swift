@@ -7,6 +7,8 @@ struct MapScreen: View {
     var account: PublikGateModel?
     /// The person tapped Connect. The app decides: setup steps first, or connect.
     var connect: () -> Void
+    /// The person wants to pair again after the connection broke.
+    var pairAgain: () -> Void = {}
     @State private var search = PlaceSearch()
     @State private var camera: MapCameraPosition = Demo.camera
     @State private var center = Demo.center
@@ -144,6 +146,9 @@ struct MapScreen: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(4)
                     .textSelection(.enabled)
+            }
+            if model.connectionDropped {
+                Button("Pair again", action: pairAgain).font(.footnote.weight(.semibold))
             }
             if let route = model.route {
                 routeControls(route)

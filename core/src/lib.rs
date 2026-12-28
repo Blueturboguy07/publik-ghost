@@ -11,6 +11,7 @@ use idevice::dvt::location_simulation::LocationSimulationClient;
 use idevice::dvt::remote_server::RemoteServerClient;
 use idevice::lockdown::LockdownClient;
 use idevice::mobile_image_mounter::ImageMounter;
+use idevice::remote_pairing::errors::RemotePairingError;
 use idevice::remote_pairing::{
     PairableHost, PairableHostInfo, RemotePairingClient, RpPairingFile, RpPairingSocket,
     connect_tls_psk_tunnel_native,
@@ -71,8 +72,31 @@ struct Link {
     rsd_port: u16,
 }
 
+/// One step on an open connection. The iPhone answers at once, or something is
+/// wrong with the connection. That says nothing about the saved pairing.
+async fn answer<T>(
+    step: impl Future<Output = Result<T, IdeviceError>>,
+) -> Result<Result<T, IdeviceError>, Failure> {
+    match tokio::time::timeout(CONNECT_TIMEOUT, step).await {
+        Ok(Err(e)) if !is_refusal(&e) => Err(Failure::new("dropped", format!("{e:?}"))),
+        Ok(result) => Ok(result),
+        Err(_) => Err(Failure::new("dropped", "timeout")),
+    }
+}
+
+/// The two answers of a device that does not accept the pairing: a TLV error in
+/// pair-verify, and the event `pairingRejectedWithError`.
+fn is_refusal(error: &IdeviceError) -> bool {
+    matches!(
+        error,
+        IdeviceError::RemotePairing(
+            RemotePairingError::PairVerifyFailed | RemotePairingError::PairingRejected(_)
+        )
+    )
+}
+
 /// Pair (or verify the saved pairing), then open the tunnel and read the
-/// service list.
+/// service list. The app deletes the saved pairing when the code is "pairing".
 async fn open_link(pairing_path: &Path, addr: SocketAddr) -> Result<Link, Failure> {
     // A lockdown pairing record from a computer (one USB pairing) takes
     // priority: iOS before 27 does not let an app pair with its own phone.
@@ -92,32 +116,40 @@ async fn open_link(pairing_path: &Path, addr: SocketAddr) -> Result<Link, Failur
     };
 
     let mut client = RemotePairingClient::new(RpPairingSocket::new(stream), HOST_NAME);
-    tokio::time::timeout(
-        PAIR_TIMEOUT,
-        client.connect(&mut pairing, async || "000000".to_string()),
-    )
-    .await
-    .map_err(|_| Failure::new("pairing", "timeout"))?
-    .map_err(|e| Failure::new("pairing", format!("{e:?}")))?;
-
-    pairing
-        .write_to_file(pairing_path)
+    // Not `client.connect`: it sends a pairing request after each error, so the
+    // error of the request hides the first one.
+    let verified = answer(async {
+        client.attempt_pair_verify().await?;
+        client.validate_pairing(&mut pairing).await
+    })
+    .await?;
+    if let Err(refusal) = verified {
+        let refused = |e: String| Failure::new("pairing", format!("{refusal:?}, then {e}"));
+        tokio::time::timeout(
+            PAIR_TIMEOUT,
+            client.pair(&mut pairing, async || "000000".to_string()),
+        )
         .await
-        .map_err(|e| Failure::new("pairing", e))?;
+        .map_err(|_| refused("timeout".into()))?
+        .map_err(|e| refused(format!("{e:?}")))?;
+        pairing
+            .write_to_file(pairing_path)
+            .await
+            .map_err(|e| Failure::new("pairing", e))?;
+    }
 
-    let tunnel_port = client
-        .create_tcp_listener()
-        .await
-        .map_err(|e| Failure::new("pairing", format!("{e:?}")))?;
+    let tunnel_port = answer(client.create_tcp_listener())
+        .await?
+        .map_err(|e| Failure::new("dropped", format!("{e:?}")))?;
     let tunnel_addr = SocketAddr::new(addr.ip(), tunnel_port);
     let tunnel_stream =
         tokio::time::timeout(CONNECT_TIMEOUT, tokio::net::TcpStream::connect(tunnel_addr))
             .await
             .map_err(|_| Failure::new("unreachable", "tunnel timeout"))?
             .map_err(|e| Failure::new("unreachable", e))?;
-    let tunnel = connect_tls_psk_tunnel_native(tunnel_stream, client.encryption_key())
-        .await
-        .map_err(|e| Failure::new("unreachable", format!("{e:?}")))?;
+    let tunnel = answer(connect_tls_psk_tunnel_native(tunnel_stream, client.encryption_key()))
+        .await?
+        .map_err(|e| Failure::new("dropped", format!("{e:?}")))?;
 
     let client_ip: IpAddr = tunnel
         .info

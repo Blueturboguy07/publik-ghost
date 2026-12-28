@@ -42,9 +42,11 @@ struct GhostApp: App {
                     // The map comes first. The setup steps show in front of it
                     // when the person taps Connect and the iPhone is not ready.
                     ZStack {
-                        MapScreen(model: model, account: Demo.isOn ? nil : gate) {
-                            if setup.readyToConnect() { Task { await model.connect() } }
-                        }
+                        MapScreen(
+                            model: model, account: Demo.isOn ? nil : gate,
+                            connect: { if setup.readyToConnect() { Task { await model.connect() } } },
+                            pairAgain: { setup.pairingIsInvalid() }
+                        )
                         .accessibilityHidden(setup.isShown)
                         if setup.isShown, let step = setup.step {
                             SetupScreen(step: step, setup: setup, pairing: pairing)

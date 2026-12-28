@@ -1,5 +1,6 @@
 import CoreLocation
 import Observation
+import UIKit
 
 enum Phase: Equatable {
     case idle
@@ -28,6 +29,9 @@ final class GhostModel {
     }
     /// True after the iPhone refuses the saved pairing. The app shows the pairing step again.
     private(set) var pairingIsInvalid = false
+    /// True after the connection opened and then broke. The saved pairing stays, and the
+    /// person can choose to pair again.
+    private(set) var connectionDropped = false
     /// The route that the iPhone follows now.
     private(set) var route: RouteProgress?
     /// True while the app asks for the road path.
@@ -41,6 +45,7 @@ final class GhostModel {
     private let tunnel: LocalTunnel
     private let image: DeveloperImage
     private let findPorts: @MainActor () async -> [UInt16]
+    private let inFront: @MainActor () async -> Void
     private let pairingPath: String
     @ObservationIgnored private lazy var keepAlive = KeepAlive()
     private let usesKeepAlive: Bool
@@ -57,6 +62,7 @@ final class GhostModel {
         tunnel: LocalTunnel,
         image: DeveloperImage = RemoteDeveloperImage(),
         findPorts: @escaping @MainActor () async -> [UInt16] = { await PairingPort.discover() },
+        inFront: @escaping @MainActor () async -> Void = { await GhostModel.waitUntilInFront() },
         pairingPath: String = GhostModel.defaultPairingPath,
         usesKeepAlive: Bool = true,
         systemVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
@@ -69,11 +75,19 @@ final class GhostModel {
         self.tunnel = tunnel
         self.image = image
         self.findPorts = findPorts
+        self.inFront = inFront
         self.pairingPath = pairingPath
         self.usesKeepAlive = usesKeepAlive
         self.systemVersion = systemVersion
     }
 
+    /// The pairing ends while the person is in Settings. iOS then suspends the app and
+    /// cuts its connections, so a connection must not start before the person is back.
+    static func waitUntilInFront() async {
+        while UIApplication.shared.applicationState == .background {
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+    }
 
     nonisolated static var defaultPairingPath: String {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -97,11 +111,13 @@ final class GhostModel {
         developerModeIsOff = false
         pairingIsInvalid = false
         tunnelIsOff = false
+        connectionDropped = false
         if usesKeepAlive { keepAlive.askPermission() }
         do {
             try FileManager.default.createDirectory(
                 atPath: (pairingPath as NSString).deletingLastPathComponent,
                 withIntermediateDirectories: true)
+            await inFront()
             try await tunnel.start()
             try await openLink()
             phase = .ready
@@ -110,12 +126,16 @@ final class GhostModel {
         }
     }
 
+    /// The person can leave the app while it connects, so a broken connection gets more tries.
+    static let triesAfterDrop = 2
+
     /// Tries the standard port, then the ports from Bonjour. Downloads the
     /// developer image only when the core reports that it is necessary.
     private func openLink() async throws {
         var ports = [PairingPort.standard]
         var index = 0
         var downloaded = false
+        var drops = 0
         while true {
             do {
                 try await link.connect(
@@ -126,6 +146,12 @@ final class GhostModel {
                 if error.code == "image", !downloaded, !image.isDownloaded() {
                     downloaded = true
                     try await image.download()
+                    continue
+                }
+                if error.code == "dropped", drops < Self.triesAfterDrop {
+                    drops += 1
+                    try? await Task.sleep(for: .milliseconds(500))
+                    await inFront()
                     continue
                 }
                 if error.code == "unreachable" {
@@ -287,6 +313,7 @@ final class GhostModel {
         developerModeIsOff = code == "devmode"
         pairingIsInvalid = code == "pairing"
         tunnelIsOff = code == "vpn"
+        connectionDropped = code == "dropped"
     }
 
     /// One short instruction for each failure.
@@ -295,6 +322,7 @@ final class GhostModel {
         case "system": "Update to iOS 27."
         case "vpn": "The VPN is off."
         case "unreachable": "Turn on Wi-Fi, then try again."
+        case "dropped": "The connection stopped. Stay in this app. Turn the VPN in Clash Mi off and on, then connect again."
         case "pairing": "Pair this iPhone again."
         case "devmode": "Turn on Developer Mode in Settings › Privacy & Security."
         case "image": "Setup needs internet. Try again."

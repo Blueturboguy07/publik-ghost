@@ -5,6 +5,8 @@ struct MapScreen: View {
     @Bindable var model: GhostModel
     /// The publik account, for the Account button. nil in demo launches.
     var account: PublikGateModel?
+    /// The setup steps stand in front of the map.
+    var setupIsShown = false
     /// The person tapped Connect. The app decides: setup steps first, or connect.
     var connect: () -> Void
     /// The person wants to pair again after the connection broke.
@@ -38,6 +40,8 @@ struct MapScreen: View {
         .animation(.snappy, value: asking)
         .animation(.snappy, value: model.route?.id)
         .animation(.snappy, value: pinIsActive)
+        // "Found a bug? Have an idea?": one time, on a quiet map after the sign-in. Not in demo launches.
+        .publikFeedbackStep(ready: account != nil && !setupIsShown && !searching && model.phase == .idle)
         .task {
             guard Demo.asks else { return }
             try? await Task.sleep(for: .seconds(1))

@@ -80,7 +80,7 @@ struct PlaceSheet: View {
                         }
                     }
                 }
-                if !focused {
+                if !focused && directory == nil {
                     notices
                     if model.phase == .idle {
                         Button("Connect", action: connect).buttonStyle(GhostButton())
@@ -133,6 +133,7 @@ struct PlaceSheet: View {
         .onChange(of: model.phase, initial: true) { _, phase in
             if case .active = phase {
                 if started == nil { started = .now }
+                if activePlace == nil, pending == nil { activePlace = selected }
                 confirmed = .now
             } else {
                 started = nil
@@ -460,7 +461,7 @@ struct PlaceSheet: View {
             Button(item.favorite ? "Remove from Favorites" : "Add to Favorites",
                    systemImage: item.favorite ? "star.slash" : "star") { toggle(item) }
             Button(item.favorite ? "Rename" : "Name Favorite", systemImage: "pencil") { rename(item) }
-            if !item.favorite {
+            if !item.favorite && places.recent.contains(where: { $0.id == item.id }) {
                 Button("Remove from Recents", systemImage: "trash", role: .destructive) { remove(item) }
             }
         }

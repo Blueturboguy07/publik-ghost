@@ -100,6 +100,16 @@ final class Places {
         return place
     }
 
+    /// "Madrid" is the name of "Madrid" and "Madrid, Spain", not of "Madrid Tile Inc".
+    static func isName(_ name: String, _ text: String) -> Bool {
+        func plain(_ value: String) -> String {
+            value.trimmingCharacters(in: .whitespacesAndNewlines)
+                .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        }
+        let name = plain(name), text = plain(text)
+        return !text.isEmpty && (name == text || name.hasPrefix(text + ","))
+    }
+
     /// The saved places that have the text in their name.
     func named(_ text: String) -> [Place] {
         items.filter { $0.title.localizedCaseInsensitiveContains(text) || $0.name.localizedCaseInsensitiveContains(text) }

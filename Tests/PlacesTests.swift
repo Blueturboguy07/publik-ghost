@@ -39,6 +39,13 @@ final class PlacesTests: XCTestCase {
         XCTAssertTrue(Places(defaults: defaults).items.isEmpty)
     }
 
+    func testTheSearchKeyKnowsAnExactName() {
+        for name in ["Madrid", "madrid", "Madrid, Spain"] { XCTAssertTrue(Places.isName(name, "Madrid "), name) }
+        for name in ["Madrid Tile Inc", "New Madrid", "Mad"] { XCTAssertFalse(Places.isName(name, "Madrid"), name) }
+        XCTAssertFalse(Places.isName("Madrid", " "))
+        XCTAssertTrue(Places.isName("Zürich, Switzerland", "zurich"))
+    }
+
     func testHomeWorkAndCustomNamesPersistIndependently() throws {
         let suite = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

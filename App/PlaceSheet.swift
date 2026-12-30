@@ -152,7 +152,7 @@ struct PlaceSheet: View {
         .onChange(of: search.answered) { _, answered in
             guard answered, let text = submitted, text == search.query else { return }
             submitted = nil
-            if let result = search.results.first { resolve(result) }
+            submit(again: false)
         }
         .onDisappear { dictation.stop() }
         .sheet(isPresented: $accountIsShown) { if let account { AccountView(model: account) } }
@@ -224,7 +224,7 @@ struct PlaceSheet: View {
                 .accessibilityLabel("Search places")
                 .focused($focused).autocorrectionDisabled().textInputAutocapitalization(.never)
                 .onAppear { if adding != nil { focused = true } }
-                .submitLabel(.search).onSubmit(submit)
+                .submitLabel(.search).onSubmit { submit() }
             if dictation.listening || search.query.isEmpty {
                 Button {
                     if dictation.listening { dictation.stop() }
@@ -564,14 +564,23 @@ struct PlaceSheet: View {
 
     private func rename(_ place: Place) { name = place.name; renaming = place }
 
-    /// The Search key opens the first row of the list.
-    private func submit() {
+    /// The Search key opens the place with this name. If there is none, it opens the first row of the list.
+    private func submit(again: Bool = true) {
         dictation.stop()
-        if let place = Place.parse(search.query) ?? places.named(search.query).first { pick(place) }
-        else if let result = search.results.first, search.answered { resolve(result) }
-        else {
-            submitted = search.query
-            if search.failed { search.retry() }
+        let text = search.query
+        if let place = Place.parse(text) { return pick(place) }
+        let saved = places.named(text)
+        if let place = saved.first(where: { Places.isName($0.title, text) || Places.isName($0.name, text) }) { return pick(place) }
+        guard search.answered else { submitted = text; return }
+        if let result = search.results.first(where: { Places.isName($0.title, text) }) {
+            resolve(result)
+        } else if let place = saved.first {
+            pick(place)
+        } else if let result = search.results.first {
+            resolve(result)
+        } else if search.failed, again {
+            submitted = text
+            search.retry()
         }
     }
 

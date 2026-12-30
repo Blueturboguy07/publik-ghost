@@ -212,40 +212,41 @@ struct SetupScreen: View {
         step == .turnOnVPN && tunnel.failed && tunnel.state == .noAnswer
     }
 
+    private var instructions: [String] {
+        otherProfile ? ["Clash Mi", "My Profiles", ClashMi.profileName] : step.path
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 24)
-            if tunnelWorks {
-                GuideDone()
-            } else {
-                SettingsGuide(pages: otherProfile ? GuidePage.selectProfile : step.pages)
-                    .id(otherProfile ? "profile" : step.title)
-            }
-            Spacer(minLength: 24)
-            VStack(spacing: 10) {
+        Form {
+            Section {
                 Text(tunnelWorks ? "The VPN works" : step.title)
                     .font(.title.bold())
-                    .multilineTextAlignment(.center)
-                if !tunnelWorks {
-                    PathLine(path: otherProfile ? ["Clash Mi", "My Profiles", ClashMi.profileName] : step.path)
-                    if let hint {
-                        Text(hint)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                }
-                if step == .pair { pairingStatus }
+                    .accessibilityAddTraits(.isHeader)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
             }
-            .padding(.bottom, 28)
-            buttons
-                .opacity(tunnelWorks ? 0 : 1)
-                .disabled(tunnelWorks)
+            if tunnelWorks {
+                GuideDone().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+            } else {
+                Section {
+                    ForEach(Array(instructions.enumerated()), id: \.offset) { index, name in
+                        Label(name, systemImage: "\(index + 1).circle")
+                    }
+                    DisclosureGroup("Show walkthrough") {
+                        SettingsGuide(pages: otherProfile ? GuidePage.selectProfile : step.pages)
+                            .id(otherProfile ? "profile" : step.title)
+                            .frame(maxWidth: .infinity)
+                    }
+                } footer: {
+                    if let hint { Text(hint) }
+                }
+                if step == .pair { Section("Pairing") { pairingStatus } }
+                Section {
+                    buttons.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                }
+            }
         }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemGroupedBackground))
+        .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 52) }
         .animation(.snappy, value: tunnelWorks)
         .task(id: step) {
             if step.isTunnel, !tunnel.waiting { await tunnel.check() }
@@ -293,7 +294,7 @@ struct SetupScreen: View {
             .buttonStyle(GhostButton())
             .disabled(step == .turnOnVPN && tunnel.waiting)
             if step == .developerMode {
-                secondButton("It is on") { setup.confirmDeveloperMode() }
+                secondButton("Developer Mode is on") { setup.confirmDeveloperMode() }
             }
             if step == .turnOnVPN, tunnel.failed, !tunnel.waiting {
                 secondButton("Add the settings again") { tunnel.forgetProfile() }
@@ -312,6 +313,7 @@ struct SetupScreen: View {
 
     private func secondButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
+            .buttonStyle(.borderless)
             .font(.headline)
             .frame(maxWidth: .infinity, minHeight: 50)
     }
@@ -337,30 +339,5 @@ struct SetupScreen: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
         }
-    }
-}
-
-/// "Settings › General › Software Update"
-private struct PathLine: View {
-    let path: [String]
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(Array(path.enumerated()), id: \.offset) { index, name in
-                if index > 0 {
-                    Image(systemName: "chevron.right")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(.tertiary)
-                }
-                Text(name)
-                    .fontWeight(index == path.count - 1 ? .semibold : .regular)
-                    .foregroundStyle(index == path.count - 1 ? .primary : .secondary)
-            }
-        }
-        .font(.subheadline)
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(path.joined(separator: ", then "))
     }
 }

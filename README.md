@@ -50,7 +50,7 @@ Simulator screenshots: `-demo setup-update`, `setup-get`, `setup-profile`, `setu
 
 ## Report a Bug
 
-The round bug button is at the top right of the sign-in page, the map, and the setup steps. The same page opens from the menu of the app's icon (long press). `App/PublikReport.swift` has the page and the call. The report has the slug `ghost-ios`, because `ghost` is the desktop app on publik.
+The round bug button is at the top right of the sign-in page, the map, and the setup steps. The same page opens from the menu of the app's icon (long press). `App/PublikReport.swift` has the page and the call. One time for each install, the page "Found a bug? Have an idea?" shows this button (`publikFeedbackStep` in `App/MapScreen.swift`). The report has the slug `ghost-ios`, because `ghost` is the desktop app on publik.
 
 A report never has the place of the person: no search text, no coordinates, no route. An error text of the core gets `#` for each number (`PublikReport.coreMessage`).
 

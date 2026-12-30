@@ -220,52 +220,49 @@ struct SetupScreen: View {
     /// The VPN works. The green check shows, then the next step comes.
     private var tunnelWorks: Bool { step.isTunnel && tunnel.state == .ready }
 
-    private var showsFields: Bool { step == .addProfile && !tunnelWorks }
-
     private var otherProfile: Bool {
         step == .turnOnVPN && tunnel.failed && tunnel.state == .noAnswer
     }
 
+    private var instructions: [String] {
+        if otherProfile { return ["Clash Mi", "My Profiles", ClashMi.profileName] }
+        return step.lines.isEmpty ? step.path : step.lines
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 24)
-            if tunnelWorks {
-                GuideDone()
-            } else if !showsFields {
-                SettingsGuide(pages: otherProfile ? GuidePage.selectProfile : step.pages)
-                    .id(otherProfile ? "profile" : step.title)
-            }
-            if !showsFields { Spacer(minLength: 24) }
-            VStack(spacing: 10) {
+        Form {
+            Section {
                 Text(tunnelWorks ? "The VPN works" : step.title)
                     .font(.title.bold())
-                    .multilineTextAlignment(.center)
-                if !tunnelWorks {
-                    if showsFields { CopyFields(fields: ClashMi.fields).padding(.top, 14) }
-                    if step.lines.isEmpty {
-                        PathLine(path: otherProfile ? ["Clash Mi", "My Profiles", ClashMi.profileName] : step.path)
-                    } else {
-                        StepLines(lines: step.lines)
-                    }
-                    if let hint {
-                        Text(hint)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                }
-                if step == .pair { pairingStatus }
+                    .accessibilityAddTraits(.isHeader)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
             }
-            .padding(.bottom, 28)
-            if showsFields { Spacer(minLength: 0) }
-            buttons
-                .opacity(tunnelWorks ? 0 : 1)
-                .disabled(tunnelWorks)
+            if tunnelWorks {
+                GuideDone().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+            } else {
+                if step == .addProfile { CopyFields(fields: ClashMi.fields) }
+                Section {
+                    ForEach(Array(instructions.enumerated()), id: \.offset) { index, line in
+                        Label { Text(LocalizedStringKey(line)) } icon: { Image(systemName: "\(index + 1).circle") }
+                    }
+                    if !step.pages.isEmpty {
+                        DisclosureGroup("Show walkthrough") {
+                            SettingsGuide(pages: otherProfile ? GuidePage.selectProfile : step.pages)
+                                .id(otherProfile ? "profile" : step.title)
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                } footer: {
+                    if let hint { Text(hint) }
+                }
+                if step == .pair { Section("Pairing") { pairingStatus } }
+                Section {
+                    buttons.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                }
+            }
         }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemGroupedBackground))
+        .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 52) }
         .animation(.snappy, value: tunnelWorks)
         .task(id: step) {
             if step.isTunnel, !tunnel.waiting { await tunnel.check() }
@@ -315,7 +312,7 @@ struct SetupScreen: View {
                 secondButton("I pasted both") { tunnel.confirmProfile() }
             }
             if step == .developerMode {
-                secondButton("It is on") { setup.confirmDeveloperMode() }
+                secondButton("Developer Mode is on") { setup.confirmDeveloperMode() }
             }
             if step == .turnOnVPN, tunnel.failed, !tunnel.waiting {
                 secondButton("Add the settings again") { tunnel.forgetProfile() }
@@ -334,6 +331,7 @@ struct SetupScreen: View {
 
     private func secondButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
+            .buttonStyle(.borderless)
             .font(.headline)
             .frame(maxWidth: .infinity, minHeight: 50)
     }
@@ -361,30 +359,6 @@ struct SetupScreen: View {
         }
     }
 }
-
-/// The numbered lines of a step.
-private struct StepLines: View {
-    let lines: [String]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text("\(index + 1)")
-                        .font(.subheadline.bold())
-                        .foregroundStyle(Theme.blue)
-                        .frame(width: 14)
-                    Text(LocalizedStringKey(line))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 14)
-    }
-}
-
 /// The values for Clash Mi, each with its own Copy button.
 private struct CopyFields: View {
     let fields: [ClashMi.Field]
@@ -392,7 +366,7 @@ private struct CopyFields: View {
     @State private var copied: String?
 
     var body: some View {
-        VStack(spacing: 12) {
+        Section {
             ForEach(fields, id: \.name) { field in
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -415,39 +389,13 @@ private struct CopyFields: View {
                             .frame(width: 76, height: 44)
                             .background(copied == field.name ? Theme.green : Theme.blue, in: .capsule)
                     }
+                    // In a form, a plain style keeps the tap on the button and not on the row.
+                    .buttonStyle(.plain)
                     .accessibilityLabel("\(copied == field.name ? "Copied" : "Copy") \(field.name)")
                 }
-                .padding(16)
-                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+                .padding(.vertical, 4)
             }
         }
-        // Without it, the values get smaller to save height.
-        .fixedSize(horizontal: false, vertical: true)
         .animation(.snappy(duration: 0.2), value: copied)
-    }
-}
-
-/// "Settings › General › Software Update"
-private struct PathLine: View {
-    let path: [String]
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(Array(path.enumerated()), id: \.offset) { index, name in
-                if index > 0 {
-                    Image(systemName: "chevron.right")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(.tertiary)
-                }
-                Text(name)
-                    .fontWeight(index == path.count - 1 ? .semibold : .regular)
-                    .foregroundStyle(index == path.count - 1 ? .primary : .secondary)
-            }
-        }
-        .font(.subheadline)
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(path.joined(separator: ", then "))
     }
 }

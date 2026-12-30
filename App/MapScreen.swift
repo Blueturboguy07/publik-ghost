@@ -110,7 +110,7 @@ struct MapScreen: View {
                     }.accessibilityLabel("Center on my location")
                 }
                 .font(.system(size: 20, weight: .medium)).buttonStyle(.plain)
-                .background(.regularMaterial, in: .capsule)
+                .modifier(MapControlBackground())
                 .padding(.trailing, 16).padding(.bottom, (library ? PlaceSheet.libraryHeight : sheetHeight) + 4)
                 .animation(reduceMotion ? nil : .smooth, value: library)
             }
@@ -166,6 +166,16 @@ struct MapScreen: View {
                 if let dragging { select(Place(dragging), focus: false) }
                 dragging = nil
             }
+    }
+}
+
+private struct MapControlBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.glassEffect(.regular, in: .capsule)
+        } else {
+            content.background(.regularMaterial, in: .capsule)
+        }
     }
 }
 

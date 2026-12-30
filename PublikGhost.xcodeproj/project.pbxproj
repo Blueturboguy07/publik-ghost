@@ -23,6 +23,7 @@
 		64DD1387D9571B184D31845D /* Setup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0668F6677294A44C2B27B001 /* Setup.swift */; };
 		6B7DED50F63949A492D1D979 /* RoutePath.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC20254F22C705EF4F6C2210 /* RoutePath.swift */; };
 		7B40E2D4FCBEEF948E3911E9 /* GhostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E2441A888F8A39F1933DEAB /* GhostTests.swift */; };
+		34957A6F3F8BDDD19CA59B73 /* PlaceDictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52279277D9F9F1E0BDA62E2D /* PlaceDictation.swift */; };
 		88E66081245AF0FF48EB6625 /* PlaceSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078134DA0A8F3F566CFAE072 /* PlaceSearch.swift */; };
 		89095107BF514790B4D995A5 /* SettingsGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBE39A096B2CF5811265F5AF /* SettingsGuide.swift */; };
 		9DAEA1B32DE3B5A017581EF8 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1AABA4318CB3EE5FB1F6F7EF /* Assets.xcassets */; };
@@ -49,6 +50,7 @@
 
 /* Begin PBXFileReference section */
 		0668F6677294A44C2B27B001 /* Setup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Setup.swift; sourceTree = "<group>"; };
+		52279277D9F9F1E0BDA62E2D /* PlaceDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceDictation.swift; sourceTree = "<group>"; };
 		078134DA0A8F3F566CFAE072 /* PlaceSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceSearch.swift; sourceTree = "<group>"; };
 		082A3412AD3B8456B6A3960A /* PublikGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublikGate.swift; sourceTree = "<group>"; };
 		1AABA4318CB3EE5FB1F6F7EF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -138,6 +140,7 @@
 				C5F44AA6608466C53FD6EFD8 /* Pairing.swift */,
 				929B5CBE49BBE0D3B433D61D /* PairingPort.swift */,
 				D9E23CD2468EFA7BFDD1E64F /* Places.swift */,
+				52279277D9F9F1E0BDA62E2D /* PlaceDictation.swift */,
 				078134DA0A8F3F566CFAE072 /* PlaceSearch.swift */,
 				E4974D78FF27FBEDB1E97653 /* PlaceSheet.swift */,
 				78D3F7F317B4E1497E638E70 /* PrivacyInfo.xcprivacy */,
@@ -277,6 +280,7 @@
 				4C35B1FEA80961F15461A987 /* MapScreen.swift in Sources */,
 				34685638984D1D0DF3318865 /* Pairing.swift in Sources */,
 				376DD5D0057135E7B7C855C0 /* PairingPort.swift in Sources */,
+				34957A6F3F8BDDD19CA59B73 /* PlaceDictation.swift in Sources */,
 				88E66081245AF0FF48EB6625 /* PlaceSearch.swift in Sources */,
 				DEF07C25219E5F16065B3E2C /* PlaceSheet.swift in Sources */,
 				CC7D5CF26A88689C4CC90742 /* Places.swift in Sources */,

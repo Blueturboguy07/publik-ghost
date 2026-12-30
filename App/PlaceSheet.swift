@@ -13,6 +13,9 @@ struct PlaceSheet: View {
     @Binding var library: Bool
     let choose: (Place) -> Void
     @State private var search = PlaceSearch()
+    @State private var dictation = PlaceDictation()
+    @State private var started: Date?
+    @State private var confirmed: Date?
     @State private var activePlace: Place?
     @State private var previous: Place?
     @State private var renaming: Place?
@@ -123,8 +126,20 @@ struct PlaceSheet: View {
         .onChange(of: focused) { _, value in if value { expanded = true } }
         .onChange(of: expanded) { _, value in if !value { closeSearch() } }
         .onChange(of: browsing) { _, value in if !value { library = false } }
-        .onChange(of: model.isActive) { _, active in
-            if !active { activePlace = nil; previous = nil }
+        .onChange(of: dictation.text) { _, text in
+            if !text.isEmpty { search.query = text }
+        }
+        .onDisappear { dictation.stop() }
+        .onChange(of: model.phase, initial: true) { _, phase in
+            if case .active = phase {
+                if started == nil { started = .now }
+                confirmed = .now
+            } else {
+                started = nil
+                confirmed = nil
+                activePlace = nil
+                previous = nil
+            }
         }
         .onAppear {
             if let query = Demo.searchQuery { expanded = true; search.query = query; focused = true }
@@ -185,7 +200,15 @@ struct PlaceSheet: View {
                     if let place = Place.parse(search.query) { pick(place) }
                     else if let result = search.results.first { resolve(result) }
                 }
-            if !search.query.isEmpty {
+            if dictation.listening || search.query.isEmpty {
+                Button {
+                    if dictation.listening { dictation.stop() }
+                    else { focused = true; dictation.start() }
+                } label: {
+                    Image(systemName: dictation.listening ? "stop.circle.fill" : "mic")
+                        .frame(width: 36, height: 44).contentShape(.rect)
+                }.accessibilityLabel(dictation.listening ? "Stop dictation" : "Dictate")
+            } else {
                 Button("Clear search", systemImage: "xmark.circle.fill") { search.query = "" }
                     .labelStyle(.iconOnly).foregroundStyle(.secondary)
             }
@@ -235,8 +258,10 @@ struct PlaceSheet: View {
                         Bearing(active: true)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(activePlace?.title ?? selected?.title ?? "Location active").font(.headline).lineLimit(1)
-                            Text(model.route == nil ? "Simulating" : model.route?.paused == true ? "Paused" : "Driving")
-                                .font(.caption).foregroundStyle(.secondary)
+                            HStack(spacing: 6) {
+                                Text(model.route == nil ? "Simulating" : model.route?.paused == true ? "Paused" : "Driving")
+                                if let started { Text(started, style: .timer).monospacedDigit().fixedSize() }
+                            }.font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
                     }.contentShape(.rect)
@@ -245,6 +270,13 @@ struct PlaceSheet: View {
                     .buttonStyle(.bordered).disabled(model.busy)
                 if selected != nil && pending == nil && model.route == nil { menu }
                 if let account, (!expanded || !canSearch) && pending == nil { AccountButton(model: account) }
+            }
+            if expanded {
+                LabeledContent("Connection", value: "Connected")
+                if let confirmed {
+                    LabeledContent("Last location update", value: confirmed.formatted(date: .omitted, time: .standard))
+                }
+                Button("Return to actual location") { Task { await model.stop() } }.disabled(model.busy)
             }
             if let previous, model.route == nil {
                 Button("Undo move to \(activePlace?.title ?? "pin")") { apply(previous, drive: false, undo: true) }
@@ -303,6 +335,7 @@ struct PlaceSheet: View {
 
     private var results: some View {
         List {
+            if let error = dictation.error { Text(error).font(.subheadline) }
             if let directory, !focused {
                 if directory == .places {
                     ForEach(Place.Role.allCases, id: \.self) { role in
@@ -524,6 +557,7 @@ struct PlaceSheet: View {
 
     private func closeSearch() {
         request?.cancel()
+        dictation.stop()
         adding = nil
         directory = nil
         focused = false

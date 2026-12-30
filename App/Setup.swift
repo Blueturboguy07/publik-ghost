@@ -262,6 +262,8 @@ struct SetupScreen: View {
                 }
             }
         }
+        // All of the longest step, with its last button, must fit on one screen.
+        .listSectionSpacing(.compact)
         .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 52) }
         .animation(.snappy, value: tunnelWorks)
         .task(id: step) {
@@ -285,7 +287,7 @@ struct SetupScreen: View {
     private var hint: String? {
         switch step {
         case .turnOnVPN: tunnel.note
-        case .addProfile: "First time in Clash Mi? Tap Accept & Continue, then Done."
+        case .addProfile: "First time? Tap Accept & Continue, then Done."
         default: nil
         }
     }

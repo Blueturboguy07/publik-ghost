@@ -236,11 +236,13 @@ struct PublikGateView: View {
 /// The round button that opens Account.
 struct AccountButton: View {
     @ObservedObject var model: PublikGateModel
+    /// A screen that takes the button away in some states shows the page by itself. If not, the page closes with the button.
+    var show: (() -> Void)?
     @State private var open = false
 
     var body: some View {
         Button {
-            open = true
+            if let show { show() } else { open = true }
         } label: {
             Image(systemName: "person.fill")
                 .foregroundStyle(.secondary)

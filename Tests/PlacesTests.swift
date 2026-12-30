@@ -13,6 +13,14 @@ final class PlacesTests: XCTestCase {
         XCTAssertNil(Place.parse("91, -87"))
         XCTAssertNil(Place.parse("nan, -87"))
         XCTAssertNil(Place.parse("https://example.org/?ll=1,2"))
+        for text in ["41.88 -87.62", "41.88;-87.62", "41.88° N, 87.62° W", "41.88°N 87.62°W", " 41.88 , -87.62 "] {
+            XCTAssertEqual(Place.parse(text)?.point, chicago, text)
+        }
+        // Addresses, and the short link of Apple Maps, have no coordinates.
+        for text in ["12 34", "41 88th Ave", "10 Downing St", "1, 2, 3", "https://maps.apple/p/abc", "41.88"] { XCTAssertNil(Place.parse(text), text) }
+        XCTAssertEqual(Place.parse("https://maps.apple.com/?address=201%20E%20Randolph&ll=41.88,-87.62&q=Millennium%20Park")?.name, "Millennium Park")
+        XCTAssertEqual(Place.parse("https://maps.apple.com/place?coordinate=41.88,-87.62&name=Millennium+Park")?.name, "Millennium Park")
+        XCTAssertEqual(Place.parse("https://maps.apple.com/?q=41.88,-87.62")?.name, "Dropped pin")
         let suite = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -49,6 +57,21 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(restored.favorites, [newHome, work, favorite])
         restored.remove(work)
         XCTAssertEqual(restored.favorites, [newHome, favorite])
+    }
+
+    func testAFavoriteIsThereOneTime() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let places = Places(defaults: defaults)
+        let home = places.assign(.home, to: Place(chicago, name: "Address"))
+        let star = places.addFavorite(home)
+        XCTAssertNotEqual(star.id, home.id)
+        places.save(home)
+        XCTAssertEqual(places.addFavorite(home), star)
+        XCTAssertEqual(places.favorites.count, 2)
+        XCTAssertEqual(places.named("home"), [home])
+        XCTAssertEqual(places.named("addr").count, 2)
     }
 
     func testRecentsStayInMemory() throws {

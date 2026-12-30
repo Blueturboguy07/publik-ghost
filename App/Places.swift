@@ -37,14 +37,20 @@ struct Place: Identifiable, Codable, Equatable {
             func field(_ key: String) -> String? { fields.first { $0.name == key }?.value }
             guard let value = field("coordinate") ?? field("ll") ?? field("daddr") ?? field("q") else { return nil }
             raw = value
-            title = field("name") ?? "Dropped pin"
+            title = [field("name"), field("q"), field("address")].compactMap { $0 }
+                .first { !$0.isEmpty && numbers($0) == nil }?.replacingOccurrences(of: "+", with: " ") ?? title
         }
-        let parts = raw.components(separatedBy: ",")
-        guard parts.count == 2,
-              let lat = Double(parts[0].trimmingCharacters(in: .whitespaces)),
-              let lon = Double(parts[1].trimmingCharacters(in: .whitespaces)),
-              lat.isFinite, lon.isFinite, abs(lat) <= 90, abs(lon) <= 180 else { return nil }
+        guard let (lat, lon) = numbers(raw), abs(lat) <= 90, abs(lon) <= 180 else { return nil }
         return Place(.init(latitude: lat, longitude: lon), name: title)
+    }
+
+    /// "41.88, -87.62", "41.88 -87.62" and "41.88° N, 87.62° W". Two whole numbers with only a space are an address.
+    private static func numbers(_ text: String) -> (Double, Double)? {
+        let form = #/\s*([+-]?\d+(?:\.\d+)?)\s*(°?)\s*([NnSs]?)(\s*[,;]\s*|\s+)([+-]?\d+(?:\.\d+)?)\s*°?\s*([EeWw]?)\s*/#
+        guard let match = text.wholeMatch(of: form)?.output, let lat = Double(match.1), let lon = Double(match.5) else { return nil }
+        let hasMark = match.4.contains { ",;".contains($0) } || !match.2.isEmpty || !match.3.isEmpty
+        guard hasMark || (match.1.contains(".") && match.5.contains(".")) else { return nil }
+        return (match.3.lowercased() == "s" ? -lat : lat, match.6.lowercased() == "w" ? -lon : lon)
     }
 }
 
@@ -80,6 +86,22 @@ final class Places {
         assigned.favorite = true
         save(assigned)
         return assigned
+    }
+
+    /// A new favorite. The same place is a favorite one time only, but it can also be Home or Work.
+    @discardableResult
+    func addFavorite(_ source: Place) -> Place {
+        if let saved = favorites.first(where: { $0.role == nil && RoutePath.distance($0.point, source.point) < 2 }) { return saved }
+        var place = source
+        if place.role != nil { place.id = UUID(); place.role = nil }
+        place.favorite = true
+        save(place)
+        return place
+    }
+
+    /// The saved places that have the text in their name.
+    func named(_ text: String) -> [Place] {
+        items.filter { $0.title.localizedCaseInsensitiveContains(text) || $0.name.localizedCaseInsensitiveContains(text) }
     }
 
     func save(_ place: Place) {

@@ -7,18 +7,19 @@ import Observation
 final class PlaceSearch: NSObject, MKLocalSearchCompleterDelegate {
     var query = "" {
         didSet {
-            results = []
+            guard query != oldValue else { return }
             failed = false
-            if let name = Self.mapsSearch(query) {
-                completer.queryFragment = name
-            } else if query.isEmpty || Place.parse(query) != nil || query.lowercased().hasPrefix("http") {
-                completer.cancel()
-            } else {
-                completer.queryFragment = query
-            }
+            answered = false
+            let isText = Place.parse(query) == nil && !query.lowercased().hasPrefix("http")
+            let fragment = Self.mapsSearch(query) ?? (isText ? query : "")
+            if fragment.isEmpty { results = [] }
+            // An empty text, not cancel(): after a cancel, the same text gives no answer a second time.
+            completer.queryFragment = fragment
         }
     }
     private(set) var results: [MKLocalSearchCompletion] = []
+    /// The results belong to the text in the field. Until then, the results of the text before stay on the screen.
+    private(set) var answered = false
     var failed = false
     @ObservationIgnored private let completer = MKLocalSearchCompleter()
 
@@ -45,12 +46,22 @@ final class PlaceSearch: NSObject, MKLocalSearchCompleterDelegate {
 
     nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
         let found = Array(completer.results.prefix(5))
+        let fragment = completer.queryFragment
         Task { @MainActor in
-            results = query.isEmpty ? [] : found
+            guard fragment == self.completer.queryFragment else { return }
+            results = fragment.isEmpty ? [] : found
+            answered = true
         }
     }
 
     nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
-        Task { @MainActor in failed = true }
+        let fragment = completer.queryFragment
+        Task { @MainActor in
+            // An empty text gives an error too.
+            guard !fragment.isEmpty, fragment == self.completer.queryFragment else { return }
+            results = []
+            answered = true
+            failed = true
+        }
     }
 }

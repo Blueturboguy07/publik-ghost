@@ -58,9 +58,15 @@ final class PlaceDictation {
                 task = recognizer.recognitionTask(with: request) { [weak self] result, failure in
                     let words = result?.bestTranscription.formattedString
                     let done = result?.isFinal == true || failure != nil
+                    let isOff = (failure as NSError?).map { $0.domain == "kLSRErrorDomain" && $0.code == 201 } ?? false
+                    let failed = failure != nil
                     Task { @MainActor in
                         guard let self, self.token == id else { return }
                         if let words { self.text = words }
+                        if failed, self.text.isEmpty {
+                            self.error = isOff ? "Turn on Dictation in Settings › General › Keyboard."
+                                : "Dictation heard no place. Try again, or type it."
+                        }
                         if done { self.stop() }
                     }
                 }
@@ -78,6 +84,12 @@ final class PlaceDictation {
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
             request.append(buffer)
         }
+    }
+
+    /// The search closed: the reason of a failed try goes away too.
+    func close() {
+        stop()
+        error = nil
     }
 
     func stop() {

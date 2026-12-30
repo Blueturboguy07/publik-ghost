@@ -32,13 +32,19 @@ struct PlaceSheet: View {
     @Environment(\.dynamicTypeSize) private var size
     @Environment(\.colorScheme) private var colorScheme
     @State private var lastSearch = ""
+    /// The height that the small sheet needs. The large sheet does not use it.
+    @State private var needed: CGFloat = 84
+    /// The person pressed Search before the answer came. The first result opens when it comes.
+    @State private var submitted: String?
+    @State private var accountIsShown = false
 
     private var pending: Place? {
         guard model.route == nil, let selected else { return nil }
         if case .active(let point) = model.phase, MapScreen.near(point, selected.point) { return nil }
         return selected
     }
-    private var canSearch: Bool { model.route == nil && !model.working }
+    /// Also while the app connects: the first connection can take long.
+    private var canSearch: Bool { model.route == nil && !model.busy }
     private var browsing: Bool { !model.isActive && pending == nil && canSearch }
     private var compact: PresentationDetent { .height(height) }
     static let libraryHeight: CGFloat = 359
@@ -70,13 +76,16 @@ struct PlaceSheet: View {
                         } else if let place = selected {
                             pinTitle(place)
                         } else { Text("publik ghost").font(.headline); Spacer() }
-                        if focused || adding != nil {
+                        if focused || adding != nil || !search.query.isEmpty {
+                            if model.isActive && focused {
+                                Button("Stop") { Task { await model.stop() } }.disabled(model.busy)
+                            }
                             Button("Done") { closeSearch() }
                         } else if pending != nil && canSearch && !expanded {
                             menu
                             closeButton
                         } else if let account {
-                            AccountButton(model: account)
+                            AccountButton(model: account) { accountIsShown = true }
                         }
                     }
                 }
@@ -103,9 +112,10 @@ struct PlaceSheet: View {
             .padding(.horizontal, 16).padding(.top, pending != nil && !expanded ? 22 : 16)
             .padding(.bottom, pending != nil && !expanded ? 4 : 14)
             .onGeometryChange(for: CGFloat.self) { ceil($0.size.height) } action: { value in
+                needed = value
                 if !expanded && !focused { height = max(68, value) }
             }
-            if browsing && !focused && (library || expanded) && directory == nil && adding == nil {
+            if browsing && !focused && search.query.isEmpty && (library || expanded) && directory == nil && adding == nil {
                 libraryContent
             } else if expanded {
                 results
@@ -124,12 +134,28 @@ struct PlaceSheet: View {
     var body: some View {
         content
         .onChange(of: focused) { _, value in if value { expanded = true } }
-        .onChange(of: expanded) { _, value in if !value { closeSearch() } }
+        .onChange(of: expanded) { _, value in
+            guard !value else { return }
+            closeSearch()
+            // The height can change while the sheet is large, for example by an error text.
+            Task { if !expanded { height = max(68, needed) } }
+        }
         .onChange(of: browsing) { _, value in if !value { library = false } }
         .onChange(of: dictation.text) { _, text in
             if !text.isEmpty { search.query = text }
         }
+        .onChange(of: search.query) { _, query in
+            // The person corrects the text: the next word must not replace the correction.
+            if dictation.listening, query != dictation.text { dictation.stop() }
+            if query != submitted { submitted = nil }
+        }
+        .onChange(of: search.answered) { _, answered in
+            guard answered, let text = submitted, text == search.query else { return }
+            submitted = nil
+            if let result = search.results.first { resolve(result) }
+        }
         .onDisappear { dictation.stop() }
+        .sheet(isPresented: $accountIsShown) { if let account { AccountView(model: account) } }
         .onChange(of: model.phase, initial: true) { _, phase in
             if case .active = phase {
                 if started == nil { started = .now }
@@ -156,7 +182,8 @@ struct PlaceSheet: View {
             Button("Cancel", role: .cancel) {}
         }
         .alert("Connection details", isPresented: $details) {
-            Button("Done") {}
+            Button("Copy") { UIPasteboard.general.string = model.detail }
+            Button("Done", role: .cancel) {}
         } message: {
             Text(model.detail ?? "")
         }
@@ -197,10 +224,7 @@ struct PlaceSheet: View {
                 .accessibilityLabel("Search places")
                 .focused($focused).autocorrectionDisabled().textInputAutocapitalization(.never)
                 .onAppear { if adding != nil { focused = true } }
-                .submitLabel(.search).onSubmit {
-                    if let place = Place.parse(search.query) { pick(place) }
-                    else if let result = search.results.first { resolve(result) }
-                }
+                .submitLabel(.search).onSubmit(submit)
             if dictation.listening || search.query.isEmpty {
                 Button {
                     if dictation.listening { dictation.stop() }
@@ -258,7 +282,7 @@ struct PlaceSheet: View {
                     HStack {
                         Bearing(active: true)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(activePlace?.title ?? selected?.title ?? "Location active").font(.headline).lineLimit(1)
+                            Text(activePlace?.title ?? (pending == nil ? selected?.title : nil) ?? "Location active").font(.headline).lineLimit(1)
                             HStack(spacing: 6) {
                                 Text(model.route == nil ? "Simulating" : model.route?.paused == true ? "Paused" : "Driving")
                                 if let started { Text(started, style: .timer).monospacedDigit().fixedSize() }
@@ -270,10 +294,11 @@ struct PlaceSheet: View {
                 Button("Stop") { Task { await model.stop() } }
                     .buttonStyle(.bordered).disabled(model.busy)
                 if selected != nil && pending == nil && model.route == nil { menu }
-                if let account, (!expanded || !canSearch) && pending == nil { AccountButton(model: account) }
+                if let account, (!expanded || !canSearch) && pending == nil {
+                    AccountButton(model: account) { accountIsShown = true }
+                }
             }
             if expanded {
-                LabeledContent("Connection", value: "Connected")
                 if let confirmed {
                     LabeledContent("Last location update", value: confirmed.formatted(date: .omitted, time: .standard))
                 }
@@ -311,9 +336,15 @@ struct PlaceSheet: View {
         }.font(.headline).padding(.top, 8)
     }
 
-    private func apply(_ place: Place, drive: Bool, undo: Bool = false) {
+    private func apply(_ target: Place, drive: Bool, undo: Bool = false) {
         let old = activePlace
-        Task {
+        var place = target
+        // Undo goes back to the point. Home can have a new address now.
+        if undo, let saved = places.items.first(where: { $0.id == target.id }) {
+            place = MapScreen.near(saved.point, target.point)
+                ? saved : Place(target.point, name: target.name, subtitle: target.subtitle)
+        }
+        Task { [place] in
             if drive { await model.startRoute(to: place.point) }
             else { await model.setLocation(place.point) }
             guard case .active(let point) = model.phase,
@@ -321,8 +352,7 @@ struct PlaceSheet: View {
             previous = undo || drive ? nil : old
             activePlace = place
             selected = place
-            places.save(place)
-            if undo { choose(place) }
+            if undo { choose(place) } else { places.save(place) }
         }
     }
 
@@ -336,7 +366,7 @@ struct PlaceSheet: View {
 
     private var results: some View {
         List {
-            if let error = dictation.error { Text(error).font(.subheadline) }
+            if let error = dictation.error, directory == nil, search.query.isEmpty { Text(error).font(.subheadline) }
             if let directory, !focused {
                 if directory == .places {
                     ForEach(Place.Role.allCases, id: \.self) { role in
@@ -362,9 +392,7 @@ struct PlaceSheet: View {
             } else if let place = Place.parse(search.query) {
                 Button { pick(place) } label: { placeTitle(place) }
             } else {
-                let matches = places.items.filter {
-                    $0.title.localizedCaseInsensitiveContains(search.query) || $0.name.localizedCaseInsensitiveContains(search.query)
-                }
+                let matches = places.named(search.query)
                 rows(matches)
                 ForEach(search.results, id: \.self) { item in
                     Button { resolve(item) } label: {
@@ -374,8 +402,13 @@ struct PlaceSheet: View {
                         }
                     }
                 }
-                if search.failed || search.query.lowercased().hasPrefix("http") && PlaceSearch.mapsSearch(search.query) == nil {
-                    Text("Try a place name, coordinates, or an Apple Maps link with a pin.").foregroundStyle(.secondary)
+                if search.query.lowercased().hasPrefix("http") && PlaceSearch.mapsSearch(search.query) == nil {
+                    // Since iOS 26, Apple Maps shares short links (maps.apple/p/...) that have no place in them.
+                    Text("This link has no place in it. Type the name of the place, or its coordinates.").foregroundStyle(.secondary)
+                } else if search.failed {
+                    Text("No result. Check your internet, or try a different name.").foregroundStyle(.secondary)
+                } else if search.answered && search.results.isEmpty && matches.isEmpty {
+                    Text("No place found. Try a different name, or coordinates.").foregroundStyle(.secondary)
                 }
             }
         }
@@ -519,6 +552,7 @@ struct PlaceSheet: View {
     private func save(_ place: Place) {
         places.save(place)
         if selected?.id == place.id { selected = place }
+        if previous?.id == place.id { previous = place }
         if activePlace?.id == place.id { activePlace = place }
     }
 
@@ -530,7 +564,16 @@ struct PlaceSheet: View {
 
     private func rename(_ place: Place) { name = place.name; renaming = place }
 
+    /// The Search key opens the first row of the list.
+    private func submit() {
+        dictation.stop()
+        if let place = Place.parse(search.query) ?? places.named(search.query).first { pick(place) }
+        else if !search.answered { submitted = search.query }
+        else if let result = search.results.first { resolve(result) }
+    }
+
     private func resolve(_ item: MKLocalSearchCompletion) {
+        dictation.stop()
         request?.cancel()
         let query = search.query
         request = Task {
@@ -546,10 +589,7 @@ struct PlaceSheet: View {
         if !search.query.isEmpty { lastSearch = search.query }
         switch adding {
         case .role(let role): place = places.assign(role, to: place)
-        case .favorite:
-            if place.role != nil { place.id = UUID(); place.role = nil }
-            place.favorite = true
-            places.save(place)
+        case .favorite: place = places.addFavorite(place)
         case nil: places.save(place)
         }
         closeSearch()
@@ -558,7 +598,8 @@ struct PlaceSheet: View {
 
     private func closeSearch() {
         request?.cancel()
-        dictation.stop()
+        dictation.close()
+        submitted = nil
         adding = nil
         directory = nil
         focused = false

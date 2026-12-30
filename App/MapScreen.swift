@@ -12,6 +12,8 @@ struct MapScreen: View {
     /// The person wants to pair again after the connection broke.
     var pairAgain: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @State private var places = Places(defaults: Demo.isOn ? UserDefaults(suiteName: "ghost.demo")! : .standard)
     @State private var camera: MapCameraPosition = Demo.isOn ? Demo.camera : .userLocation(fallback: .automatic)
     @State private var showFeedback = !Demo.isOn && PublikReport.stepDue
@@ -25,6 +27,10 @@ struct MapScreen: View {
     @State private var library = !Demo.isOn || ProcessInfo.processInfo.arguments.contains("idle")
     @AppStorage("mapMode") private var mapMode = "Explore"
     @State private var tracking = false
+    @State private var access = CLLocationManager()
+    @State private var accessIsOff = false
+    /// The sheet with the search and the controls. It is not on the screen while the setup steps show.
+    @State private var sheetIsShown = false
 
     private var style: MapStyle {
         switch mapMode {
@@ -70,8 +76,11 @@ struct MapScreen: View {
                 if camera.positionedByUser { tracking = false }
             }
             .onTapGesture { position in
-                guard !expanded, !model.working, model.route == nil, dragging == nil,
+                guard !expanded, !model.busy, model.route == nil, dragging == nil,
                       let point = proxy.convert(position, from: .local) else { expanded = false; return }
+                // A tap on the pin keeps the place and its name.
+                if let selected, let pin = proxy.convert(selected.point, to: .local),
+                   hypot(pin.x - position.x, pin.y - position.y) < 23 { return }
                 select(Place(point), focus: false)
             }
             .overlay {
@@ -102,6 +111,11 @@ struct MapScreen: View {
                             .frame(width: 48, height: 48).contentShape(.rect)
                     }.accessibilityLabel("Map Modes")
                     Button {
+                        switch access.authorizationStatus {
+                        case .denied, .restricted: accessIsOff = true; return
+                        case .notDetermined: access.requestWhenInUseAuthorization()
+                        default: break
+                        }
                         tracking = true
                         withAnimation(reduceMotion ? nil : .smooth) { camera = .userLocation(fallback: .automatic) }
                     } label: {
@@ -124,13 +138,30 @@ struct MapScreen: View {
                 camera = .rect(rect.insetBy(dx: -rect.width * 0.25 - 200, dy: -rect.height * 0.6 - 200))
             }
         }
-        .sheet(isPresented: .constant(!setupIsShown)) {
+        // iOS stops a pin drag without a last call when the person leaves the app.
+        .onChange(of: scenePhase) { _, phase in if phase != .active { dragging = nil } }
+        .task(id: setupIsShown) {
+            // The sheet comes and goes only when no page lies over it. If not, that page closes with it.
+            while pageIsOpen {
+                guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+            }
+            sheetIsShown = !setupIsShown
+        }
+        .sheet(isPresented: .constant(sheetIsShown)) {
             PlaceSheet(model: model, account: account, connect: connect, pairAgain: pairAgain,
                        places: places, selected: $selected, expanded: $expanded,
                        height: $sheetHeight, library: $library, choose: { select($0, focus: true) })
                 .interactiveDismissDisabled()
                 .presentationBackgroundInteraction(.enabled)
                 .presentationDragIndicator(.hidden)
+                .alert("Location access is off", isPresented: $accessIsOff) {
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Allow publik ghost to use your location in Settings. Then the map can show it.")
+                }
                 .fullScreenCover(isPresented: $showFeedback, onDismiss: {
                     if sendFeedback { PublikReport.present() }
                 }) {
@@ -142,7 +173,20 @@ struct MapScreen: View {
         }
     }
 
+    /// The person writes a bug report, or looks at the account.
+    private var pageIsOpen: Bool {
+        if account?.accountIsOpen == true { return true }
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        var page = scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController
+        while let next = page {
+            if next is UIHostingController<ReportView> { return true }
+            page = next.presentedViewController
+        }
+        return false
+    }
+
     private func select(_ place: Place, focus: Bool) {
+        dragging = nil
         expanded = false
         library = false
         tracking = false
@@ -158,13 +202,12 @@ struct MapScreen: View {
     private func pinDrag(_ proxy: MapProxy, point: CLLocationCoordinate2D) -> some Gesture {
         DragGesture(minimumDistance: 4)
             .onChanged { drag in
-                guard !model.working, let start = proxy.convert(point, to: .local) else { return }
+                guard !model.busy, let start = proxy.convert(point, to: .local) else { return }
                 dragging = proxy.convert(CGPoint(x: start.x + drag.translation.width,
                                                 y: start.y + drag.translation.height), from: .local)
             }
             .onEnded { _ in
                 if let dragging { select(Place(dragging), focus: false) }
-                dragging = nil
             }
     }
 }

@@ -43,7 +43,7 @@ struct GhostApp: App {
                     // when the person taps Connect and the iPhone is not ready.
                     ZStack {
                         MapScreen(
-                            model: model, account: Demo.isOn ? nil : gate,
+                            model: model, account: Demo.isOn ? nil : gate, setupIsShown: setup.isShown,
                             connect: { if setup.readyToConnect() { Task { await model.connect() } } },
                             pairAgain: { setup.pairingIsInvalid() }
                         )

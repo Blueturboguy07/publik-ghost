@@ -9,6 +9,10 @@ Sets a simulated location on the phone that the app runs on.
 | Core | `core/` | Rust. Pairing, developer tunnel, image mount, location service. Uses the MIT `idevice` library in `vendor/`. |
 | Android app | `android/` | Kotlin. Uses the Android mock location API. |
 
+## Contributors
+
+- [Aadi](https://github.com/aadisang) designed and built the iPhone map, place search, voice search, saved places and setup screens of version 1.2.0.
+
 ## Build (iPhone)
 
 ```sh

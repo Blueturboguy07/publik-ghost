@@ -555,7 +555,7 @@ private final class StepPage: UIHostingController<FeedbackStep> {
         [UIKeyCommand.inputEscape, "\r"].map {
             let key = UIKeyCommand(input: $0, modifierFlags: [], action: #selector(ok))
             key.wantsPriorityOverSystemBehavior = true
-            if #available(iOS 16, *) { key.repeatBehavior = .nonRepeatable } // a key that is still down is for the app
+            if #available(iOS 26, *) { key.repeatBehavior = .nonRepeatable } // a key that is still down is for the app. The header of Apple has no version for it: iOS 18 crashes
             return key
         }
     }

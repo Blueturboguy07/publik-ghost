@@ -14,6 +14,8 @@ final class PlaceSearch: NSObject, MKLocalSearchCompleterDelegate {
             let fragment = Self.mapsSearch(query) ?? (isText ? query : "")
             if fragment.isEmpty { results = [] }
             // An empty text, not cancel(): after a cancel, the same text gives no answer a second time.
+            // The same text as before gives no new answer: a link to Paris after the text "Paris".
+            if completer.queryFragment == fragment { completer.queryFragment = "" }
             completer.queryFragment = fragment
         }
     }
@@ -62,6 +64,7 @@ final class PlaceSearch: NSObject, MKLocalSearchCompleterDelegate {
         Task { @MainActor in
             guard fragment == self.completer.queryFragment else { return }
             results = fragment.isEmpty ? [] : found
+            failed = false
             answered = isLast
         }
     }

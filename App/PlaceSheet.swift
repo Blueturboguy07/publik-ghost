@@ -480,6 +480,9 @@ struct PlaceSheet: View {
     }
 
     private func beginAdding(_ addition: Addition) {
+        // A search from before must not fill the new place.
+        request?.cancel()
+        submitted = nil
         directory = nil
         adding = addition
         expanded = true
@@ -569,12 +572,14 @@ struct PlaceSheet: View {
         dictation.stop()
         let text = search.query
         if let place = Place.parse(text) { return pick(place) }
-        let saved = places.named(text)
-        if let place = saved.first(where: { Places.isName($0.title, text) || Places.isName($0.name, text) }) { return pick(place) }
+        let name = PlaceSearch.mapsSearch(text) ?? text
+        if let place = places.items.first(where: { Places.isName($0.title, name) || Places.isName($0.name, name) }) {
+            return pick(place)
+        }
         guard search.answered else { submitted = text; return }
-        if let result = search.results.first(where: { Places.isName($0.title, text) }) {
+        if let result = search.results.first(where: { Places.isName($0.title, name) }) {
             resolve(result)
-        } else if let place = saved.first {
+        } else if let place = places.named(name).first {
             pick(place)
         } else if let result = search.results.first {
             resolve(result)

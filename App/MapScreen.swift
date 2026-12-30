@@ -95,38 +95,12 @@ struct MapScreen: View {
                         .allowsHitTesting(false)
                 }
             }
+            // Behind the setup, VoiceOver still finds these buttons, so they go away.
             .overlay(alignment: .topTrailing) {
-                ReportButton().padding(.horizontal, 16)
+                if !setupIsShown { ReportButton().padding(.horizontal, 16) }
             }
             .overlay(alignment: .bottomTrailing) {
-                VStack(spacing: 0) {
-                    Menu {
-                        Picker("Map Modes", selection: $mapMode) {
-                            Label("Explore", systemImage: "map").tag("Explore")
-                            Label("Driving", systemImage: "car").tag("Driving")
-                            Label("Satellite", systemImage: "globe").tag("Satellite")
-                        }
-                    } label: {
-                        Image(systemName: mapMode == "Explore" ? "map.fill" : mapMode == "Driving" ? "car.fill" : "globe")
-                            .frame(width: 48, height: 48).contentShape(.rect)
-                    }.accessibilityLabel("Map Modes")
-                    Button {
-                        switch access.authorizationStatus {
-                        case .denied, .restricted: accessIsOff = true; return
-                        case .notDetermined: access.requestWhenInUseAuthorization()
-                        default: break
-                        }
-                        tracking = true
-                        withAnimation(reduceMotion ? nil : .smooth) { camera = .userLocation(fallback: .automatic) }
-                    } label: {
-                        Image(systemName: tracking ? "location.fill" : "location")
-                            .frame(width: 48, height: 48).contentShape(.rect)
-                    }.accessibilityLabel("Center on my location")
-                }
-                .font(.system(size: 20, weight: .medium)).buttonStyle(.plain)
-                .modifier(MapControlBackground())
-                .padding(.trailing, 16).padding(.bottom, (library ? PlaceSheet.libraryHeight : sheetHeight) + 4)
-                .animation(reduceMotion ? nil : .smooth, value: library)
+                if !setupIsShown { mapControls }
             }
         }
         .ignoresSafeArea(.keyboard)
@@ -173,6 +147,37 @@ struct MapScreen: View {
                     }
                 }
         }
+    }
+
+    private var mapControls: some View {
+        VStack(spacing: 0) {
+            Menu {
+                Picker("Map Modes", selection: $mapMode) {
+                    Label("Explore", systemImage: "map").tag("Explore")
+                    Label("Driving", systemImage: "car").tag("Driving")
+                    Label("Satellite", systemImage: "globe").tag("Satellite")
+                }
+            } label: {
+                Image(systemName: mapMode == "Explore" ? "map.fill" : mapMode == "Driving" ? "car.fill" : "globe")
+                    .frame(width: 48, height: 48).contentShape(.rect)
+            }.accessibilityLabel("Map Modes")
+            Button {
+                switch access.authorizationStatus {
+                case .denied, .restricted: accessIsOff = true; return
+                case .notDetermined: access.requestWhenInUseAuthorization()
+                default: break
+                }
+                tracking = true
+                withAnimation(reduceMotion ? nil : .smooth) { camera = .userLocation(fallback: .automatic) }
+            } label: {
+                Image(systemName: tracking ? "location.fill" : "location")
+                    .frame(width: 48, height: 48).contentShape(.rect)
+            }.accessibilityLabel("Center on my location")
+        }
+        .font(.system(size: 20, weight: .medium)).buttonStyle(.plain)
+        .modifier(MapControlBackground())
+        .padding(.trailing, 16).padding(.bottom, (library ? PlaceSheet.libraryHeight : sheetHeight) + 4)
+        .animation(reduceMotion ? nil : .smooth, value: library)
     }
 
     /// The person writes a bug report, looks at the account, or answers a question such as "Rename".

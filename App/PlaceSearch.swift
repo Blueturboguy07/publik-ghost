@@ -56,18 +56,22 @@ final class PlaceSearch: NSObject, MKLocalSearchCompleterDelegate {
     nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
         let found = Array(completer.results.prefix(5))
         let fragment = completer.queryFragment
+        // While a person types, the answer for "P" can arrive when the text is already "Paris".
+        // The text is then the new one, but the completer still searches. The last answer comes after that.
+        let isLast = !completer.isSearching
         Task { @MainActor in
             guard fragment == self.completer.queryFragment else { return }
             results = fragment.isEmpty ? [] : found
-            answered = true
+            answered = isLast
         }
     }
 
     nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
         let fragment = completer.queryFragment
+        let isLast = !completer.isSearching
         Task { @MainActor in
             // An empty text gives an error too.
-            guard !fragment.isEmpty, fragment == self.completer.queryFragment else { return }
+            guard isLast, !fragment.isEmpty, fragment == self.completer.queryFragment else { return }
             results = []
             answered = true
             failed = true

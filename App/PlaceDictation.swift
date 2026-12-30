@@ -29,10 +29,15 @@ final class PlaceDictation {
                 SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0) }
             }
             guard id == token else { return }
+            guard permission == .authorized else {
+                error = "Allow speech recognition in Settings to dictate a place."
+                stop()
+                return
+            }
             let allowed = await AVAudioApplication.requestRecordPermission()
             guard id == token else { return }
-            guard permission == .authorized, allowed else {
-                error = "Allow microphone and speech recognition access in Settings to dictate a place."
+            guard allowed else {
+                error = "Allow microphone access in Settings to dictate a place."
                 stop()
                 return
             }

@@ -642,6 +642,8 @@ private enum Look {
     #else
     static let paper = Color(.systemBackground), field = Color(.systemBackground)
     #endif
+    /// The main button: the blue of Ghost (GhostButton).
+    static let main = Theme.blue, onMain = Color.white
     /// The step only: the same as on the app's own first pages.
     static let title = Font.title2.weight(.semibold), text = Font.body, strong = Font.body.weight(.semibold)
     static let button = Font.body.weight(.semibold), buttonHeight: CGFloat = 46
@@ -884,8 +886,8 @@ private struct BigButton: ButtonStyle {
     let paper: Color
     var second = false, font = Font.body.weight(.semibold), height: CGFloat = 46
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(font).foregroundColor(second ? .primary : paper).frame(maxWidth: .infinity, minHeight: height)
-            .background(Capsule().fill(second ? paper : Color.primary)).overlay(Capsule().strokeBorder(Color.primary.opacity(second ? 0.35 : 0)))
+        configuration.label.font(font).foregroundColor(second ? .primary : Look.onMain).frame(maxWidth: .infinity, minHeight: height)
+            .background(Capsule().fill(second ? paper : Look.main)).overlay(Capsule().strokeBorder(Color.primary.opacity(second ? 0.35 : 0)))
             .contentShape(Capsule()).opacity(configuration.isPressed ? 0.7 : 1)
     }
 }

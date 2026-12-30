@@ -13,11 +13,15 @@ final class PlacesTests: XCTestCase {
         XCTAssertNil(Place.parse("91, -87"))
         XCTAssertNil(Place.parse("nan, -87"))
         XCTAssertNil(Place.parse("https://example.org/?ll=1,2"))
-        for text in ["41.88 -87.62", "41.88;-87.62", "41.88° N, 87.62° W", "41.88°N 87.62°W", " 41.88 , -87.62 "] {
+        for text in ["41.88 -87.62", "41.88;-87.62", "41.88° N, 87.62° W", "41.88°N 87.62°W", "41.88° N, -87.62° W", "41.88 N 87.62 W", " 41.88 , -87.62 "] {
             XCTAssertEqual(Place.parse(text)?.point, chicago, text)
         }
+        for text in ["33.87° S, 151.21° E", "-33.87° S, 151.21° E", "-33.87, 151.21"] {
+            let sydney = try XCTUnwrap(Place.parse(text), text)
+            XCTAssertEqual(sydney.point, .init(latitude: -33.87, longitude: 151.21), text)
+        }
         // Addresses, and the short link of Apple Maps, have no coordinates.
-        for text in ["12 34", "41 88th Ave", "10 Downing St", "1, 2, 3", "https://maps.apple/p/abc", "41.88"] { XCTAssertNil(Place.parse(text), text) }
+        for text in ["12 34", "50 N 100 W", "75 S 100 E", "41 88th Ave", "10 Downing St", "1, 2, 3", "https://maps.apple/p/abc", "41.88"] { XCTAssertNil(Place.parse(text), text) }
         XCTAssertEqual(Place.parse("https://maps.apple.com/?address=201%20E%20Randolph&ll=41.88,-87.62&q=Millennium%20Park")?.name, "Millennium Park")
         XCTAssertEqual(Place.parse("https://maps.apple.com/place?coordinate=41.88,-87.62&name=Millennium+Park")?.name, "Millennium Park")
         XCTAssertEqual(Place.parse("https://maps.apple.com/?q=41.88,-87.62")?.name, "Dropped pin")

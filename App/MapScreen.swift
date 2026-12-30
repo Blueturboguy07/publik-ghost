@@ -146,6 +146,8 @@ struct MapScreen: View {
                 guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
             }
             sheetIsShown = !setupIsShown
+            // A new sheet starts with no search, so it starts small.
+            if setupIsShown { expanded = false }
         }
         .sheet(isPresented: .constant(sheetIsShown)) {
             PlaceSheet(model: model, account: account, connect: connect, pairAgain: pairAgain,
@@ -173,13 +175,13 @@ struct MapScreen: View {
         }
     }
 
-    /// The person writes a bug report, or looks at the account.
+    /// The person writes a bug report, looks at the account, or answers a question such as "Rename".
     private var pageIsOpen: Bool {
         if account?.accountIsOpen == true { return true }
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         var page = scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController
         while let next = page {
-            if next is UIHostingController<ReportView> { return true }
+            if next is UIHostingController<ReportView> || next is UIAlertController { return true }
             page = next.presentedViewController
         }
         return false

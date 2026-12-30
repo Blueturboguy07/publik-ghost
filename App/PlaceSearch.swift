@@ -38,6 +38,15 @@ final class PlaceSearch: NSObject, MKLocalSearchCompleterDelegate {
         completer.resultTypes = [.address, .pointOfInterest]
     }
 
+    /// The person taps Search again after an error, for example with no internet.
+    func retry() {
+        failed = false
+        answered = false
+        let fragment = completer.queryFragment
+        completer.queryFragment = ""
+        completer.queryFragment = fragment
+    }
+
     func coordinate(of completion: MKLocalSearchCompletion) async -> CLLocationCoordinate2D? {
         let response = try? await MKLocalSearch(request: .init(completion: completion)).start()
         if #available(iOS 26, *) { return response?.mapItems.first?.location.coordinate }

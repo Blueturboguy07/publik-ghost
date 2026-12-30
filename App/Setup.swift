@@ -285,6 +285,7 @@ struct SetupScreen: View {
     private var hint: String? {
         switch step {
         case .turnOnVPN: tunnel.note
+        case .addProfile: "First time in Clash Mi? Tap Accept & Continue, then Done."
         default: nil
         }
     }

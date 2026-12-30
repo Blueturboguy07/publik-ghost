@@ -404,7 +404,7 @@ struct PlaceSheet: View {
                 }
                 if search.query.lowercased().hasPrefix("http") && PlaceSearch.mapsSearch(search.query) == nil {
                     // Since iOS 26, Apple Maps shares short links (maps.apple/p/...) that have no place in them.
-                    Text("This link has no place in it. Type the name of the place, or its coordinates.").foregroundStyle(.secondary)
+                    Text("The app cannot read a place from this link. Type the name of the place, or its coordinates.").foregroundStyle(.secondary)
                 } else if search.failed {
                     Text("No result. Check your internet, or try a different name.").foregroundStyle(.secondary)
                 } else if search.answered && search.results.isEmpty && matches.isEmpty {
@@ -568,8 +568,11 @@ struct PlaceSheet: View {
     private func submit() {
         dictation.stop()
         if let place = Place.parse(search.query) ?? places.named(search.query).first { pick(place) }
-        else if !search.answered { submitted = search.query }
-        else if let result = search.results.first { resolve(result) }
+        else if let result = search.results.first, search.answered { resolve(result) }
+        else {
+            submitted = search.query
+            if search.failed { search.retry() }
+        }
     }
 
     private func resolve(_ item: MKLocalSearchCompletion) {

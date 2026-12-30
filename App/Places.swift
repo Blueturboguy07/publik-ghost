@@ -44,13 +44,14 @@ struct Place: Identifiable, Codable, Equatable {
         return Place(.init(latitude: lat, longitude: lon), name: title)
     }
 
-    /// "41.88, -87.62", "41.88 -87.62" and "41.88° N, 87.62° W". Two whole numbers with only a space are an address.
+    /// "41.88, -87.62", "41.88 -87.62" and "41.88° N, 87.62° W". "50 N 100 W" is an address in Utah.
     private static func numbers(_ text: String) -> (Double, Double)? {
         let form = #/\s*([+-]?\d+(?:\.\d+)?)\s*(°?)\s*([NnSs]?)(\s*[,;]\s*|\s+)([+-]?\d+(?:\.\d+)?)\s*°?\s*([EeWw]?)\s*/#
         guard let match = text.wholeMatch(of: form)?.output, let lat = Double(match.1), let lon = Double(match.5) else { return nil }
-        let hasMark = match.4.contains { ",;".contains($0) } || !match.2.isEmpty || !match.3.isEmpty
+        let hasMark = match.4.contains { ",;".contains($0) } || !match.2.isEmpty
         guard hasMark || (match.1.contains(".") && match.5.contains(".")) else { return nil }
-        return (match.3.lowercased() == "s" ? -lat : lat, match.6.lowercased() == "w" ? -lon : lon)
+        // Some texts have the minus sign and the letter: "41.88° N, -87.62° W".
+        return (match.3.lowercased() == "s" ? -abs(lat) : lat, match.6.lowercased() == "w" ? -abs(lon) : lon)
     }
 }
 

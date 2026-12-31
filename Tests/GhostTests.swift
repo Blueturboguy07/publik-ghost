@@ -1,4 +1,5 @@
 import CoreLocation
+import SwiftUI
 import XCTest
 
 @testable import publik_ghost
@@ -546,6 +547,52 @@ final class SetupTests: XCTestCase {
             XCTAssertFalse(step.isTunnel)
             XCTAssertEqual(step.pages.last?.title, step.path.last)
         }
+    }
+
+    /// The longest step on a small iPhone: the buttons stay at the bottom of the screen.
+    /// In a short step, and on a large screen, they are below the text.
+    func testTheButtonsStayOnASmallScreen() async throws {
+        let tunnel = FakePhone().tunnel(added: false)
+        let setup = Setup(tunnel: tunnel, systemVersion: 27, store: store(), paired: true)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 375, height: 667)
+        window.rootViewController = UIHostingController(rootView: StepPage(setup: setup))
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        func list(_ view: UIView) -> UICollectionView? {
+            view as? UICollectionView ?? view.subviews.lazy.compactMap { list($0) }.first
+        }
+        /// True when the page keeps the space for the buttons free at the bottom of its list, or does not.
+        func atTheBottom(_ expected: Bool) async throws -> Bool {
+            for _ in 0..<20 {
+                try await Task.sleep(for: .milliseconds(500))
+                if let list = list(window), (list.adjustedContentInset.bottom > 100) == expected { return true }
+            }
+            return false
+        }
+
+        XCTAssertEqual(setup.step, .addProfile)
+        let small = try await atTheBottom(true)
+        XCTAssertTrue(small, "the buttons are below the edge of the screen")
+        tunnel.confirmProfile()
+        XCTAssertEqual(setup.step, .turnOnVPN)
+        let short = try await atTheBottom(false)
+        XCTAssertTrue(short)
+        tunnel.forgetProfile()
+        let again = try await atTheBottom(true)
+        XCTAssertTrue(again)
+        window.frame.size = CGSize(width: 420, height: 1000)
+        let large = try await atTheBottom(false)
+        XCTAssertTrue(large, "a large screen must not change")
+    }
+}
+
+private struct StepPage: View {
+    let setup: Setup
+    var body: some View {
+        if let step = setup.step { SetupScreen(step: step, setup: setup) }
     }
 }
 

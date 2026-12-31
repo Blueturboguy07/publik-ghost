@@ -215,6 +215,8 @@ struct SetupScreen: View {
     let setup: Setup
     var pairing: Pairing?
     @Environment(\.openURL) private var openURL
+    /// The step does not fit on the screen: the buttons stay at the bottom, and the text scrolls behind them.
+    @State private var isTall = false
 
     private var tunnel: ClashTunnel { setup.tunnel }
     /// The VPN works. The green check shows, then the next step comes.
@@ -257,14 +259,25 @@ struct SetupScreen: View {
                     if let hint { Text(hint) }
                 }
                 if step == .pair { Section("Pairing") { pairingStatus } }
-                Section {
-                    buttons.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                if !isTall {
+                    Section {
+                        buttons.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                    }
                 }
             }
         }
-        // All of the longest step, with its last button, must fit on one screen.
+        // All of the longest step, with its last button, must fit on one screen of 6.1 inches.
         .listSectionSpacing(.compact)
+        .modifier(TallStep(isTall: $isTall))
         .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 52) }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if isTall, !tunnelWorks {
+                buttons
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Color(.systemGroupedBackground))
+            }
+        }
         .animation(.snappy, value: tunnelWorks)
         .task(id: step) {
             if step.isTunnel, !tunnel.waiting { await tunnel.check() }
@@ -362,6 +375,32 @@ struct SetupScreen: View {
         }
     }
 }
+
+/// Finds out if a step, with its buttons, is taller than the screen: small iPhones, large text, an open walkthrough.
+private struct TallStep: ViewModifier {
+    @Binding var isTall: Bool
+
+    func body(content: Content) -> some View {
+        // iOS 17 shows only the short step "Update to iOS 27".
+        if #available(iOS 18, *) {
+            content.onScrollGeometryChange(for: [CGFloat].self) {
+                [$0.contentSize.height, $0.containerSize.height - $0.contentInsets.top, $0.contentInsets.bottom]
+            } action: { _, size in
+                let (text, room, bottom) = (size[0], size[1], size[2])
+                if !isTall {
+                    isTall = text > room
+                } else if bottom > 60 {
+                    // The buttons are at the bottom. They go back only when there is enough room for
+                    // them and for the space around them. If not, they jump up and down for ever.
+                    isTall = text + bottom + 40 > room
+                }
+            }
+        } else {
+            content
+        }
+    }
+}
+
 /// The values for Clash Mi, each with its own Copy button.
 private struct CopyFields: View {
     let fields: [ClashMi.Field]

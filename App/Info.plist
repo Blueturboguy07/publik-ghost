@@ -37,6 +37,10 @@
 	<string>publik ghost connects to the developer services of this iPhone.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>The map shows the location that your iPhone reports, so you can check the simulation.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>publik ghost uses the microphone when you tap the mic to dictate a place.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>publik ghost transcribes your spoken search on this iPhone.</string>
 	<key>UIApplicationShortcutItems</key>
 	<array>
 		<dict>

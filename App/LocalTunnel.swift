@@ -17,15 +17,22 @@ enum ClashMi {
     static let profile = "https://publikhq.com/ghost/ghost.yaml"
     static let profileName = "Ghost"
 
-    /// Opens "Add Profile Link" in Clash Mi with all fields filled.
+    /// Opens the empty form "Add Profile Link" in Clash Mi. The person pastes the two
+    /// values there. The link must have an address, and Clash Mi removes the space.
     /// `overwrite=false` keeps the DNS servers of the profile. Without it, Clash Mi
-    /// uses its own list.
-    static let install: URL = {
-        var allowed = CharacterSet.alphanumerics
-        allowed.insert(charactersIn: "-._~")
-        let url = profile.addingPercentEncoding(withAllowedCharacters: allowed)!
-        return URL(string: "clashmi://install-config?url=\(url)&name=\(profileName)&overwrite=false")!
-    }()
+    /// answers with addresses that are not in the VPN, and no website opens.
+    static let form = URL(string: "clashmi://install-config?url=%20&overwrite=false")!
+
+    /// A field of the form: its name in Clash Mi 1.0.34 (English) and what goes into it.
+    struct Field: Equatable {
+        let name: String
+        let value: String
+    }
+
+    static let fields = [
+        Field(name: "Clash Profile Link", value: profile),
+        Field(name: "Remark", value: profileName),
+    ]
 }
 
 /// What Ghost still needs to reach its own iPhone.
@@ -88,7 +95,7 @@ final class ClashTunnel: LocalTunnel {
     /// The last result. `nil` before the first check.
     private(set) var state: TunnelState?
     private(set) var installed: Bool
-    /// The person opened the profile link and came back. The app cannot read Clash Mi.
+    /// The person says that both values are in Clash Mi. The app cannot read Clash Mi.
     private(set) var added: Bool
     /// The setup steps for the VPN are complete.
     private(set) var done: Bool
@@ -99,7 +106,6 @@ final class ClashTunnel: LocalTunnel {
 
     private let system: System
     private let store: UserDefaults
-    @ObservationIgnored private var openedProfile = false
     @ObservationIgnored private var wentAway = false
     @ObservationIgnored private var returns = 0
     @ObservationIgnored private var run = 0
@@ -172,10 +178,11 @@ final class ClashTunnel: LocalTunnel {
 
     func openStore() async { _ = await system.open(ClashMi.store) }
 
-    func openProfile() async {
-        wentAway = false
-        openedProfile = await system.open(ClashMi.install)
-    }
+    func openForm() async { _ = await system.open(ClashMi.form) }
+
+    /// The person pasted both values. Coming back is not enough: the person comes
+    /// back in between to copy the second value.
+    func confirmProfile() { setAdded(true) }
 
     /// The person wants to add the profile again.
     func forgetProfile() {
@@ -191,8 +198,6 @@ final class ClashTunnel: LocalTunnel {
         wentAway = false
         returns += 1
         readInstalled()
-        if openedProfile, installed { setAdded(true) }
-        openedProfile = false
     }
 
     /// The steps end after the green check.

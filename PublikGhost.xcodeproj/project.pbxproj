@@ -23,15 +23,19 @@
 		64DD1387D9571B184D31845D /* Setup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0668F6677294A44C2B27B001 /* Setup.swift */; };
 		6B7DED50F63949A492D1D979 /* RoutePath.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC20254F22C705EF4F6C2210 /* RoutePath.swift */; };
 		7B40E2D4FCBEEF948E3911E9 /* GhostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E2441A888F8A39F1933DEAB /* GhostTests.swift */; };
+		85BE90AFE6E759E7911CB5CB /* PlaceDictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8FCC672D0ACCFA3467331D4 /* PlaceDictation.swift */; };
 		88E66081245AF0FF48EB6625 /* PlaceSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078134DA0A8F3F566CFAE072 /* PlaceSearch.swift */; };
 		89095107BF514790B4D995A5 /* SettingsGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBE39A096B2CF5811265F5AF /* SettingsGuide.swift */; };
 		9DAEA1B32DE3B5A017581EF8 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1AABA4318CB3EE5FB1F6F7EF /* Assets.xcassets */; };
 		AEC9235B298A65662A490D42 /* PublikLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 463DF28F8220FB1FA010FE92 /* PublikLinks.swift */; };
+		CC7D5CF26A88689C4CC90742 /* Places.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9E23CD2468EFA7BFDD1E64F /* Places.swift */; };
 		D3227BDDC65D779C18D09002 /* GhostModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 661FE629B39151345B9EA351 /* GhostModel.swift */; };
 		DA6E8706C1A22E01D66A5328 /* PublikReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D138373CE18871D782BDA0D /* PublikReport.swift */; };
+		DEF07C25219E5F16065B3E2C /* PlaceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4974D78FF27FBEDB1E97653 /* PlaceSheet.swift */; };
 		E5164F7027AAE3D37A2B5189 /* PublikGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 082A3412AD3B8456B6A3960A /* PublikGate.swift */; };
 		E9F14CFC2D976B6183B0F859 /* GhostApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46311A1427678C07305C36AF /* GhostApp.swift */; };
 		EDD0B9496CA0B6DDE8DA0710 /* LocalTunnel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B84596D41752889E46B8354 /* LocalTunnel.swift */; };
+		FD714C8B8828A7D900266055 /* PlacesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9024B9C9F0BB8756400080CA /* PlacesTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -64,13 +68,17 @@
 		78D3F7F317B4E1497E638E70 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		7C528129E1E5E7622859F17E /* DeviceLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceLink.swift; sourceTree = "<group>"; };
 		879C0062D0CBC240BCCD6183 /* MapScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapScreen.swift; sourceTree = "<group>"; };
+		9024B9C9F0BB8756400080CA /* PlacesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacesTests.swift; sourceTree = "<group>"; };
 		91E41E4E4F8B873FFC5675B0 /* Demo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Demo.swift; sourceTree = "<group>"; };
 		929B5CBE49BBE0D3B433D61D /* PairingPort.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingPort.swift; sourceTree = "<group>"; };
 		9F2A771F32E565235491A270 /* PublikGhost.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PublikGhost.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A0062E103D017177556C7E05 /* DeveloperImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeveloperImage.swift; sourceTree = "<group>"; };
 		C5F44AA6608466C53FD6EFD8 /* Pairing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pairing.swift; sourceTree = "<group>"; };
 		D3A19071967A1C44B845DD8A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		D9E23CD2468EFA7BFDD1E64F /* Places.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Places.swift; sourceTree = "<group>"; };
 		DC20254F22C705EF4F6C2210 /* RoutePath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePath.swift; sourceTree = "<group>"; };
+		E4974D78FF27FBEDB1E97653 /* PlaceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceSheet.swift; sourceTree = "<group>"; };
+		E8FCC672D0ACCFA3467331D4 /* PlaceDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceDictation.swift; sourceTree = "<group>"; };
 		ED1A597C3A268855B63BA212 /* KeepAlive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepAlive.swift; sourceTree = "<group>"; };
 		FBE39A096B2CF5811265F5AF /* SettingsGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsGuide.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -110,6 +118,7 @@
 			isa = PBXGroup;
 			children = (
 				2E2441A888F8A39F1933DEAB /* GhostTests.swift */,
+				9024B9C9F0BB8756400080CA /* PlacesTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -130,7 +139,10 @@
 				879C0062D0CBC240BCCD6183 /* MapScreen.swift */,
 				C5F44AA6608466C53FD6EFD8 /* Pairing.swift */,
 				929B5CBE49BBE0D3B433D61D /* PairingPort.swift */,
+				E8FCC672D0ACCFA3467331D4 /* PlaceDictation.swift */,
+				D9E23CD2468EFA7BFDD1E64F /* Places.swift */,
 				078134DA0A8F3F566CFAE072 /* PlaceSearch.swift */,
+				E4974D78FF27FBEDB1E97653 /* PlaceSheet.swift */,
 				78D3F7F317B4E1497E638E70 /* PrivacyInfo.xcprivacy */,
 				2641D1FC38A38E5B4EF6FE30 /* publik-app-token.txt */,
 				25FDA621843F5F8640309D6C /* Publik.swift */,
@@ -249,6 +261,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7B40E2D4FCBEEF948E3911E9 /* GhostTests.swift in Sources */,
+				FD714C8B8828A7D900266055 /* PlacesTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -267,7 +280,10 @@
 				4C35B1FEA80961F15461A987 /* MapScreen.swift in Sources */,
 				34685638984D1D0DF3318865 /* Pairing.swift in Sources */,
 				376DD5D0057135E7B7C855C0 /* PairingPort.swift in Sources */,
+				85BE90AFE6E759E7911CB5CB /* PlaceDictation.swift in Sources */,
 				88E66081245AF0FF48EB6625 /* PlaceSearch.swift in Sources */,
+				DEF07C25219E5F16065B3E2C /* PlaceSheet.swift in Sources */,
+				CC7D5CF26A88689C4CC90742 /* Places.swift in Sources */,
 				307572F58EC7096ECB48C869 /* Publik.swift in Sources */,
 				E5164F7027AAE3D37A2B5189 /* PublikGate.swift in Sources */,
 				AEC9235B298A65662A490D42 /* PublikLinks.swift in Sources */,
@@ -347,7 +363,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = R5R3ZS54LV;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -362,7 +378,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.4;
-				MARKETING_VERSION = 1.1.3;
+				MARKETING_VERSION = 1.2.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -432,7 +448,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = R5R3ZS54LV;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -453,7 +469,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.4;
-				MARKETING_VERSION = 1.1.3;
+				MARKETING_VERSION = 1.2.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

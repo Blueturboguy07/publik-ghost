@@ -406,11 +406,18 @@ private struct CopyFields: View {
     let fields: [ClashMi.Field]
     /// The clipboard holds one value, so only the last one has the check mark.
     @State private var copied: String?
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    /// With very large text, the button is below the value: beside it, "Copy" does not fit.
+    private var row: AnyLayout {
+        textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+    }
 
     var body: some View {
         Section {
             ForEach(fields, id: \.name) { field in
-                HStack(spacing: 12) {
+                row {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(field.name)
                             .font(.subheadline)
@@ -420,7 +427,7 @@ private struct CopyFields: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                     }
-                    Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     Button {
                         UIPasteboard.general.string = field.value
                         copied = field.name
@@ -428,7 +435,10 @@ private struct CopyFields: View {
                         Text(copied == field.name ? "Copied" : "Copy")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white)
-                            .frame(width: 76, height: 44)
+                            .lineLimit(1)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .frame(minWidth: 76, minHeight: 44)
                             .background(copied == field.name ? Theme.green : Theme.blue, in: .capsule)
                     }
                     // In a form, a plain style keeps the tap on the button and not on the row.

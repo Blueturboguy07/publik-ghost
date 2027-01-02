@@ -1,7 +1,9 @@
 # Test only. Pictures of the setup step with the two Copy buttons, before (live code) and after.
 set -u
 mkdir -p pictures
-build() { # folder name. Shows each error and stops the job when there is no app.
+build() { # folder name.
+  printf "pat_made_up_for_a_test" > "$1/App/publik-app-token.txt" # git ignores the real one; the project cannot build with no file
+  # Shows each error and stops the job when there is no app.
   sed -i '' 's/@State private var copied: String?/@State private var copied: String? = UserDefaults.standard.string(forKey: "demo-copied")/' "$1/App/Setup.swift"; echo "demo lines: $(grep -c demo-copied "$1/App/Setup.swift")"
   (cd "$1" && xcodebuild build -project PublikGhost.xcodeproj -scheme PublikGhost -configuration Debug -destination "id=$FIRST" -derivedDataPath dd > ../$1.log 2>&1); echo "xcodebuild $1: $?"
   grep -E "error:|BUILD FAILED|BUILD SUCCEEDED" "$1.log" | sort -u | head -20

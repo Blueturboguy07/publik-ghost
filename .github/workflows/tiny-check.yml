@@ -1,0 +1,19 @@
+name: tiny check (temporary)
+on:
+  push:
+    branches: [tmp/tiny-jan2-check2]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: sudo xcode-select -s /Applications/Xcode_26.2.app
+      - run: echo "127.0.0.1 publikhq.com www.publikhq.com" | sudo tee -a /etc/hosts
+      - run: bash UITests/look.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures, path: pictures, retention-days: 3 }

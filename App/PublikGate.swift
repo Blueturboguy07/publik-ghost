@@ -245,7 +245,7 @@ struct AccountButton: View {
             if let show { show() } else { open = true }
         } label: {
             Image(systemName: "person.fill")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.secondary)
                 .frame(width: 48, height: 48)
                 .background(.regularMaterial, in: .circle)
         }

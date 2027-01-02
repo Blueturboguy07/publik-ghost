@@ -99,6 +99,7 @@ struct GhostApp: App {
 }
 
 /// Closes the setup steps. The map is behind them.
+/// `Color.secondary` is gray. In a button, `.secondary` is a dark blue, and nobody sees it in dark mode.
 struct CloseButton: View {
     var action: () -> Void
 
@@ -106,7 +107,7 @@ struct CloseButton: View {
         Button(action: action) {
             Image(systemName: "xmark")
                 .font(.body.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.secondary)
                 .frame(width: 48, height: 48)
                 .background(.regularMaterial, in: .circle)
         }
@@ -121,7 +122,7 @@ struct ReportButton: View {
             PublikReport.present()
         } label: {
             Image(systemName: "ladybug")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.secondary)
                 .frame(width: 48, height: 48)
                 .background(.regularMaterial, in: .circle)
         }
